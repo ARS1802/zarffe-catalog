@@ -24,6 +24,7 @@ Entretanto, há algumas observações que você deve seguir rigorosamente ao uti
 
 - A linguagem deve ser voltada para um desenvolvedor muito amador cuja experiência é menos de 10 meses.
 - Português brasileiro 'abrasileirado', ou seja, não tão formal.
+- Títulos dos arquivos não devem conter acentos. Se houver, troque pela letra correspondente sem acento.
 
 ## Regras de funcionamento:
 
