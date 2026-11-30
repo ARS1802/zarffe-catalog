@@ -18,7 +18,7 @@ No Windows, a automação também precisava tratar UAC, troca de conta administr
 
 ## Decisão
 
-O usuário deverá instalar, configurar e manter um servidor MySQL em execução. O README explica a preparação manual e os comandos de serviço para Ubuntu com Bash e Windows com PowerShell.
+O usuário deverá instalar, configurar e manter um servidor MySQL em execução. A configuração do projeto está no guia de [desenvolvimento local](../desenvolvimento.md).
 
 O `.env` continuará usando `MYSQL_PORT` e `MYSQL_ROOT_PASSWORD`. Esses valores deverão corresponder à porta e à senha já configuradas no servidor. Escrever no `.env` não muda a porta do MySQL nem redefine uma senha. O exemplo passa a usar 3306, porta convencional; o `.env` pessoal existente é preservado.
 
@@ -32,4 +32,4 @@ O catálogo deixa de pedir elevação, criar processos mysqld, cadastrar serviç
 
 O usuário fica responsável por iniciar o serviço e informar credenciais válidas. Futuramente, falhas de conexão deverão ser informadas sem tentar criar outra instância. O usuário SQL usado pela aplicação precisará ter permissão para criar o banco.
 
-Não desinstalamos MySQL, não paramos serviços nem apagamos dados externos ao projeto. Os comandos do README são instruções para execução manual, não um novo mecanismo de provisionamento do catálogo.
+Não desinstalamos MySQL, não paramos serviços nem apagamos dados externos ao projeto. A administração do servidor continua manual, fora do catálogo.

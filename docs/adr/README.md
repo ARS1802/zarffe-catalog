@@ -1,0 +1,38 @@
+# Decisões de arquitetura
+
+[Voltar ao início](../../README.md)
+
+Um ADR é um registro de decisão de arquitetura: explica o problema, a escolha feita e suas consequências. Para conhecer o estado atual do código, comece pela [organização do projeto](../arquitetura.md). Os ADRs preservam o contexto da época em que foram escritos.
+
+## Decisões em vigor
+
+| Registro | Decisão |
+| --- | --- |
+| [ADR 1](0001-record-architecture-decisions.md) | Guardar as decisões de arquitetura em arquivos versionados. |
+| [ADR 2](0002-adotar-arquitetura-mvc-para-o-catalogo.md) | Organizar o catálogo em Model, View e Controller. A implementação continua parcial. |
+| [ADR 12](0012-usar-servidor-mysql-existente-e-abandonar-provisionamento-automatico.md) | Usar um MySQL existente, sem instalar ou controlar o servidor pela aplicação. |
+| [ADR 13](0013-modelar-o-catalogo-com-tabelas-sql-e-relacoes-compartilhadas.md) | Modelar produtos e componentes compartilhados em tabelas SQL. |
+
+## Histórico substituído
+
+Os ADRs 3 a 11 registram tentativas de preparar e controlar o MySQL pela aplicação. Todos foram substituídos pelo ADR 12 e não orientam a configuração atual:
+
+- [ADR 3 — Encapsular o servidor em uma classe](0003-encapsular-o-servidor-mysql-local-na-classe-server.md)
+- [ADR 4 — Usar o diretório padrão do MySQL](0004-usar-o-diret-rio-padr-o-da-instala-o-do-mysql.md)
+- [ADR 5 — Elevar o Node pelos scripts de boot](0005-elevar-o-node-pelos-scripts-de-boot-do-servidor.md)
+- [ADR 6 — Validar root por TCP no boot](0006-validar-o-acesso-root-por-tcp-no-boot-do-mysql.md)
+- [ADR 7 — Usar uma única instância com senha configurada](0007-usar-uma-unica-instancia-mysql-com-senha-ja-configurada.md)
+- [ADR 8 — Criar instâncias isoladas](0008-inicializar-o-mysql-por-um-fluxo-deterministico-e-criar-instancias-isoladas.md)
+- [ADR 9 — Delegar ao mysqld a criação do diretório de dados](0009-delegar-ao-mysqld-a-criacao-do-diretorio-de-dados.md)
+- [ADR 10 — Transferir o ciclo do MySQL para scripts](0010-transferir-o-ciclo-do-mysql-para-bash-e-powershell.md)
+- [ADR 11 — Executar a instância diretamente pelos scripts](0011-executar-instancia-mysql-local-diretamente-pelos-scripts-de-boot.md)
+
+## Registrar uma nova decisão
+
+Quando uma mudança afetar a arquitetura, use o CLI `adr` na raiz do projeto:
+
+```bash
+adr new Titulo da decisao
+```
+
+Preencha contexto, decisão e consequências em português simples, usando um título sem acentos para o nome do arquivo. Se a escolha substituir uma anterior, relacione os registros e atualize este índice. Uma decisão registrada pode ter implementação pendente; deixe isso explícito.
