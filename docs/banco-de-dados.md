@@ -64,3 +64,28 @@ Execute os arquivos de `model/schemes` nesta ordem, para que cada tabela referen
 Dentro de cada etapa, a ordem é livre. Cada arquivo de tabela contém `USE zarffe_catalog` para selecionar o banco. A criação usa InnoDB para as relações e `utf8mb4` para os textos.
 
 O [ADR 13 — Modelagem do catálogo](adr/0013-modelar-o-catalogo-com-tabelas-sql-e-relacoes-compartilhadas.md) explica por que os componentes são compartilhados e por que foram criadas tabelas intermediárias.
+
+## Consultas básicas
+
+Os arquivos em [model/queries](../model/queries) são executados manualmente; a aplicação ainda não os carrega.
+
+| Operação | Arquivo |
+| --- | --- |
+| Listar todas as bolsas | [selecionar_bolsa.sql](../model/queries/selecionar_bolsa.sql) |
+| Listar todos os cintos | [selecionar_cinto.sql](../model/queries/selecionar_cinto.sql) |
+| Listar todas as carteiras | [selecionar_carteira.sql](../model/queries/selecionar_carteira.sql) |
+| Listar todas as mochilas | [selecionar_mochila.sql](../model/queries/selecionar_mochila.sql) |
+| Excluir um material e seus produtos | [deletar_material.sql](../model/queries/deletar_material.sql) |
+| Excluir um zíper e seus produtos | [deletar_ziper.sql](../model/queries/deletar_ziper.sql) |
+| Excluir uma alça e seus produtos | [deletar_alca.sql](../model/queries/deletar_alca.sql) |
+| Excluir uma ferragem e seus produtos | [deletar_ferragem.sql](../model/queries/deletar_ferragem.sql) |
+
+As seleções retornam as colunas da própria tabela de produto, em ordem de ID. Os detalhes dos componentes continuam em suas tabelas.
+
+Para excluir, troque `NULL` na linha `SET` do arquivo pelo ID desejado. Por exemplo, no arquivo de material, use `SET @material_id = 7;` para excluir o material 7. Com `NULL` ou um ID inexistente, nenhum registro é excluído.
+
+Os usos indiretos também contam: excluir um material remove as alças feitas dele e os produtos que usam essas alças; excluir uma ferragem remove as alças e os zíperes que usam essa ferragem, além dos produtos relacionados. O produto inteiro é excluído mesmo que tenha outros componentes. Os demais modelos de componentes são preservados, assim como os produtos sem relação com o componente escolhido.
+
+As tabelas temporárias guardam quais produtos serão excluídos. Em seguida, o script remove seus vínculos, os próprios produtos e os componentes afetados. Isso respeita as chaves estrangeiras existentes sem alterar os schemes ou desativar suas verificações.
+
+Execute cada arquivo inteiro na mesma conexão e sem outra transação já aberta. A conta precisa poder criar tabelas temporárias. Os comandos entre `START TRANSACTION` e `COMMIT` formam a operação de exclusão. Se qualquer comando falhar, interrompa a execução e execute `ROLLBACK` nessa conexão; não continue até o `COMMIT`. Configure o cliente para parar no primeiro erro, sem opções que forcem a continuação. Numa futura integração com JavaScript, o tratamento de erros deverá executar esse rollback.
