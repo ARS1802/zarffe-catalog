@@ -4,7 +4,7 @@ Data: 2026-11-28
 
 ## Status
 
-Aceito. Atualiza a localização da classe e a inicialização descritas nos ADRs 3 e 4.
+Substituído pelo [ADR 12](0012-usar-servidor-mysql-existente-e-abandonar-provisionamento-automatico.md). Mantido como histórico das tentativas anteriores.
 
 ## Contexto
 

@@ -4,7 +4,7 @@ Data: 2026-11-28
 
 ## Status
 
-Aceito
+Substituído pelo [ADR 12](0012-usar-servidor-mysql-existente-e-abandonar-provisionamento-automatico.md). Mantido como histórico das tentativas anteriores.
 
 ## Contexto
 

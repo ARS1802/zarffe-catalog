@@ -23,12 +23,7 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "cd view && vite",
-    "server:bash": "bash model/server/bash/boot.sh",
-    "server:powershell": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File model/server/powershell/boot.ps1",
-    "server:linux": "npm run server:bash",
-    "server:windows": "npm run server:powershell",
-    "test": "node --test"
+    "dev": "cd view && vite"
   },
   "dependencies": {
     "bootstrap": "^5.3.9",
