@@ -132,7 +132,7 @@ MYSQL_ROOT_PASSWORD='Troque_por_uma_senha_forte_123!'
 MYSQL_PORT=3306
 ```
 
-Editar o `.env` não altera a senha nem a porta do servidor. Não publique esse arquivo. As variáveis são destinadas à futura conexão; a integração da aplicação ainda não está implementada.
+Editar o `.env` não altera a senha nem a porta do servidor. Não publique esse arquivo. A classe `controller/MySQL.js` usa essas variáveis. Ao iniciar, o singleton cria o banco e suas tabelas pelos scripts do projeto, conforme o guia de [desenvolvimento local](../desenvolvimento.md#usar-a-classe-mysql).
 
 Na instalação manual, repita apenas o comando de início da seção 3 sempre que precisar usar o catálogo. Em um novo terminal, antes dele, defina `instalacao_mysql="$HOME/mysql-zarffe"` e execute `export PATH="$instalacao_mysql/bin:$PATH"`. Nunca repita `--initialize-insecure`. Para desligar normalmente, execute em outro terminal:
 

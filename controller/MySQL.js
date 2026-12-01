@@ -1,6 +1,5 @@
-import { fileURLToPath } from "node:url";
-import dotenv from "dotenv";
 import mysql from "mysql2/promise";
+import "./config.js";
 import CRUD from "../model/CRUD.js";
 import Material from "../model/entity/Material.js";
 import Ferragem from "../model/entity/Ferragem.js";
@@ -11,17 +10,20 @@ import Carteira from "../model/entity/Carteira.js";
 import Cinto from "../model/entity/Cinto.js";
 import Mochila from "../model/entity/Mochila.js";
 
-dotenv.config({
-  path: fileURLToPath(new URL("../.env", import.meta.url)),
-  quiet: true,
-});
-
 class MySQL {
   #conexao = null;
   #fila = Promise.resolve();
 
   constructor() {
-    this.pronta = this.criarConexao();
+    this.pronta = this.criarConexao()
+      .catch(async (erro) => {
+        try {
+          await this.encerrarConexao();
+        } catch (erroEncerramento) {
+          console.log(erroEncerramento);
+        }
+        throw erro;
+      });
   }
 
   getPassword() {
@@ -74,15 +76,21 @@ class MySQL {
     });
   }
 
-  query(sql) {
-    return this.#executar((conexao) => conexao.execute(sql));
+  query(sql, valores) {
+    return this.#conexao.query(sql, valores);
+  }
+
+  execute(sql, valores) {
+    return this.#conexao.execute(sql, valores);
   }
 
   #executar(operacao, exigeConexao = true) {
     // Uma operação CRUD inteira deve terminar antes da próxima, inclusive seu commit ou rollback.
     const resultado = this.#fila.then(() => {
       if (exigeConexao && !this.#conexao) {
-        throw new Error("Conexão não aberta. Execute criarConexao() primeiro.");
+        const erro = new Error("Conexão não aberta. Execute criarConexao() primeiro.");
+        erro.code = "MYSQL_SEM_CONEXAO";
+        throw erro;
       }
       return operacao(this.#conexao);
     });
@@ -93,7 +101,7 @@ class MySQL {
 
   #executarCRUD(operacao) {
     return this.#executar(async (conexao) => {
-      await conexao.execute("USE zarffe_catalog");
+      await conexao.query("USE zarffe_catalog");
       return operacao(conexao);
     });
   }

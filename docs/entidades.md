@@ -6,7 +6,7 @@ Em `model/entity`, Alca, Bolsa, Carteira, Cinto, Ferragem, Material, Mochila e Z
 
 O construtor recebe apenas `(registro = {})`. As entidades não recebem conexão, não herdam uma classe base e não fazem consultas. Mantêm os atributos, a validação de tipos e as conversões `fromRegistro()`, `toRegistro()` e `toJSON()`.
 
-A classe [CRUD](../model/CRUD.js) concentra consultas, checagens de referências, transações e adaptação da conexão mysql2. A futura Database deverá abrir a conexão com os dados do `.env`, selecionar `zarffe_catalog` e fornecê-la ao CRUD. Nenhuma dessas operações fecha a conexão. Não passe um pool: a transação precisa permanecer na mesma conexão.
+A classe [CRUD](../model/CRUD.js) concentra consultas, checagens de referências, transações e adaptação da conexão mysql2. A classe [MySQL](../controller/MySQL.js), no Controller, abre a conexão com os dados do `.env` e seleciona `zarffe_catalog` antes de fornecer essa conexão a cada operação do CRUD. Nenhuma dessas operações fecha a conexão. Não passe um pool: a transação precisa permanecer na mesma conexão.
 
 ## CRUD e conversão
 
@@ -74,7 +74,7 @@ Ao excluir Material, Ferragem, Alca ou Ziper, CRUD reutiliza os scripts de casca
 
 Excluir Bolsa, Carteira ou Mochila remove primeiro suas linhas nas tabelas intermediárias e depois o produto. Excluir Cinto remove apenas o cinto. Isso preserva os modelos de componentes usados por outros produtos.
 
-CRUD.delete gerencia sua própria transação e faz rollback se uma etapa falhar antes do commit. Execute as operações em sequência na conexão, sem outra transação aberta. A futura Database deverá coordenar esse uso. Exclusões de componentes precisam da permissão para criar tabelas temporárias; após uma falha, tabelas temporárias podem permanecer na sessão e são recriadas na próxima tentativa.
+CRUD.delete gerencia sua própria transação e faz rollback se uma etapa falhar antes do commit. Execute as operações em sequência na conexão, sem outra transação aberta. MySQL coordena esse uso com uma fila por instância: cada operação inteira termina antes de começar a próxima. Exclusões de componentes precisam da permissão para criar tabelas temporárias; após uma falha, tabelas temporárias podem permanecer na sessão e são recriadas na próxima tentativa.
 
 Este CRUD cobre as tabelas principais. A associação de componentes nas tabelas intermediárias fica fora desta etapa. Em particular, criar uma mochila ainda precisa ser seguido pelo cadastro de seus zíperes para cumprir a regra de pelo menos um zíper por mochila.
 

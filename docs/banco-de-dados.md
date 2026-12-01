@@ -2,7 +2,7 @@
 
 [Início](../README.md) · Anterior: [Organização do projeto](arquitetura.md) · Próxima leitura: [Desenvolvimento local](desenvolvimento.md)
 
-A estrutura do banco `zarffe_catalog` está definida em [model/schemes](../model/schemes): um arquivo cria o banco e outros 14 criam suas tabelas. Esses arquivos descrevem a modelagem; a aplicação ainda não os executa automaticamente. A [classe CRUD](entidades.md) já opera sobre as entidades JavaScript com uma conexão fornecida pelo chamador, mas ainda não estão integradas à interface.
+A estrutura do banco `zarffe_catalog` está definida em [model/schemes](../model/schemes): um arquivo cria o banco e outros 14 criam suas tabelas. Esses arquivos descrevem a modelagem e são executados automaticamente pelo singleton MySQL depois de abrir a conexão. A [classe CRUD](entidades.md) já opera sobre as entidades JavaScript com uma conexão fornecida pelo chamador, mas ainda não estão integradas à interface.
 
 ## Produtos e componentes
 
@@ -93,3 +93,21 @@ Os usos indiretos também contam: excluir um material remove as alças feitas de
 As tabelas temporárias guardam quais produtos serão excluídos. Em seguida, o script remove seus vínculos, os próprios produtos e os componentes afetados. Isso respeita as chaves estrangeiras existentes sem alterar os schemes ou desativar suas verificações.
 
 Execute cada arquivo inteiro na mesma conexão e sem outra transação já aberta. A conta precisa poder criar tabelas temporárias. Os comandos entre `START TRANSACTION` e `COMMIT` formam a operação de exclusão. Se qualquer comando falhar, interrompa a execução e execute `ROLLBACK` nessa conexão; não continue até o `COMMIT`. Configure o cliente para parar no primeiro erro, sem opções que forcem a continuação. Na classe CRUD, esse rollback já é feito pelo método delete() quando há falha durante a transação.
+
+## Preparar os schemas pela conexão
+
+A função exportada por [controller/setup.js](../controller/setup.js) lê os arquivos em model/schemes e executa os comandos na ordem acima. Ela recebe uma conexão mysql2 já aberta, tradicional ou com promises:
+
+```js
+import { setupDatabaseSchema } from '../controller/setup.js';
+
+await setupDatabaseSchema(conexao);
+```
+
+A conexão deve estar aberta sem exigir um banco que ainda não existe. A função cria zarffe_catalog e executa os USE presentes nos scripts, deixando esse banco selecionado. Todos os arquivos são lidos antes de iniciar as consultas; os caminhos são relativos ao módulo, independentemente da pasta onde o Node foi iniciado.
+
+Cada comando é enviado separadamente por execute(), sem habilitar multipleStatements. Os arquivos atuais usam comandos simples e comentários de linha; procedimentos, delimitadores especiais ou ponto e vírgula dentro de textos SQL exigirão adaptar a separação de comandos.
+
+A função não abre nem fecha conexões. O construtor do singleton MySQL a chama depois da conexão e aguarda sua conclusão antes de disponibilizar o objeto. Se o preparo falhar, MySQL fecha a conexão e rejeita a inicialização. Execute-a sem outras operações concorrentes na mesma conexão e fora de uma transação. Erros do MySQL são impressos com console.log() e relançados, interrompendo o preparo. Comandos de criação já concluídos podem permanecer no banco: não há rollback global de DDL. Reexecutar os scripts não migra tabelas existentes, pois eles usam IF NOT EXISTS.
+
+Verificação: `node --test controller/MySQL.test.js`. Os testes leem os schemas reais e simulam a conexão; não criam o banco no servidor.

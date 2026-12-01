@@ -16,6 +16,13 @@ Um ADR é um registro de decisão de arquitetura: explica o problema, a escolha 
 | [ADR 15](0015-centralizar-entidades-e-validacao-na-classe-entity.md) | Histórico da classe Entity, substituído pelo ADR 16. |
 | [ADR 16](0016-separar-persistencia-crud-das-entidades.md) | Separar consultas em CRUD e manter entidades sem conexão ou herança. |
 | [ADR 17](0017-fazer-validacao-estender-crud.md) | Fazer Validacao estender CRUD, evitando ciclo de inicialização. |
+| [ADR 18](0018-gerenciar-conexao-e-acesso-ao-crud-em-controller-mysql.md) | Gerenciar a conexão e delegar operações ao CRUD pela classe MySQL no Controller. |
+| [ADR 19](0019-exportar-singleton-mysql-com-conexao-inicial.md) | Exportar um objeto MySQL único e aguardar sua conexão inicial. |
+| [ADR 20](0020-preparar-schemas-com-funcao-explicita-no-controller.md) | Preparar os schemas por uma função explícita que recebe a conexão. |
+| [ADR 21](0021-preparar-schemas-ao-iniciar-o-singleton-mysql.md) | Preparar os schemas após a conexão inicial do singleton. |
+| [ADR 22](0022-encapsular-crud-em-api-express-local-com-fetchers.md) | Encapsular o CRUD em uma API Express local e padronizar seus fetchers. |
+| [ADR 23](0023-centralizar-a-configuracao-do-vite-na-view.md) | Manter uma única configuração do Vite em view/vite.config.js. |
+| [ADR 24](0024-unificar-configuracao-e-preparo-dos-schemas-em-setup.md) | Reunir configuração e preparo dos schemas em controller/setup.js. |
 
 ## Histórico substituído
 

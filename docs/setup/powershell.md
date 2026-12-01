@@ -129,7 +129,7 @@ MYSQL_ROOT_PASSWORD='Troque_por_uma_senha_forte_123!'
 MYSQL_PORT=3306
 ```
 
-Editar o `.env` não muda a senha nem a porta do servidor. Não publique esse arquivo. As variáveis são destinadas à futura conexão; a integração da aplicação ainda não está implementada.
+Editar o `.env` não muda a senha nem a porta do servidor. Não publique esse arquivo. A classe `controller/MySQL.js` usa essas variáveis. Ao iniciar, o singleton cria o banco e suas tabelas pelos scripts do projeto, conforme o guia de [desenvolvimento local](../desenvolvimento.md#usar-a-classe-mysql).
 
 A instalação manual não cadastra um serviço. Para usar o catálogo depois, defina novamente `$instalacaoMysql` e `$mysqlBin` com os caminhos da seção 3 e repita apenas o comando de início. Nunca repita `--initialize-insecure`. Para desligar normalmente, use outro PowerShell com `$mysqlBin` definido:
 

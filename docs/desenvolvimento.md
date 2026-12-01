@@ -2,7 +2,7 @@
 
 [Início](../README.md) · Anterior: [Banco de dados](banco-de-dados.md)
 
-Hoje é possível abrir a interface inicial. A API e a integração com o MySQL ainda não estão implementadas, então o banco não é necessário para visualizar essa tela.
+Hoje é possível abrir a interface inicial. A classe MySQL e a API local já permitem acessar o banco pelo backend; a integração com a interface ainda está pendente. O banco não é necessário para visualizar essa tela.
 
 ## Abrir a interface
 
@@ -15,23 +15,67 @@ npm run dev
 
 Abra o endereço mostrado pelo Vite no terminal. O resultado esperado é uma página com o botão **Zarffe-Catalog**. Para encerrar o servidor de desenvolvimento, use `Ctrl+C`.
 
-O comando `dev` está definido no [package.json](../package.json) e inicia apenas a View. Ainda não há comando para iniciar uma API ou carregar os arquivos SQL.
+O comando `dev` está definido no [package.json](../package.json) e inicia apenas a View. Para iniciar a API e configurar a View para usar os fetchers, siga o guia de [API local e fetchers](api.md#iniciar).
 
-## Configuração do banco para a futura integração
+## Configuração da conexão com o banco
 
-O projeto usará um MySQL local já instalado, configurado e em execução. A aplicação não administra esse serviço, conforme o [ADR 12](adr/0012-usar-servidor-mysql-existente-e-abandonar-provisionamento-automatico.md).
+O projeto usa um MySQL local já instalado, configurado e em execução. A aplicação não administra esse serviço, conforme o [ADR 12](adr/0012-usar-servidor-mysql-existente-e-abandonar-provisionamento-automatico.md).
 
 Para preparar o servidor, siga o guia da sua shell: [Bash no Ubuntu](setup/bash.md) ou [PowerShell no Windows](setup/powershell.md). Eles mostram como verificar a instalação, iniciar o servidor e configurar a senha antes de preencher o `.env`.
 
-Quando for preparar a integração, copie [.env.example](../.env.example) para `.env` na raiz, caso esse arquivo ainda não exista, e preencha os valores do seu servidor:
+Para configurar a conexão, copie [.env.example](../.env.example) para `.env` na raiz, caso esse arquivo ainda não exista, e preencha os valores do seu servidor:
 
 ```dotenv
 MYSQL_ROOT_PASSWORD='sua_senha_definitiva'
 MYSQL_PORT=3306
 ```
 
-Use a senha já configurada para o usuário `root` e a porta real do MySQL. O `.env` apenas informa esses valores à futura conexão: não muda a senha nem a porta do servidor. Esse arquivo é ignorado pelo Git; mantenha as credenciais fora do código da interface.
+Use a senha já configurada para o usuário `root` e a porta real do MySQL. O `.env` apenas informa esses valores à conexão: não muda a senha nem a porta do servidor. Esse arquivo é ignorado pelo Git; mantenha as credenciais fora do código da interface.
 
-Essas variáveis ainda não são consumidas pela aplicação. As portas do Vite e do Express também ainda não estão configuradas por variáveis de ambiente.
+A classe `controller/MySQL.js` carrega essas variáveis do `.env` da raiz do projeto, mesmo quando o Node é iniciado em outra pasta. Variáveis já definidas no ambiente têm prioridade. As variáveis `API_PORT`, `API_KEY` e `VITE_PORT` são explicadas no guia de [API local e fetchers](api.md#iniciar).
 
 A versão necessária do MySQL, a ordem dos arquivos SQL e os limites da criação estão no guia de [Banco de dados](banco-de-dados.md#ordem-de-criação).
+
+## Usar a classe MySQL
+
+Ao importar o singleton, seu construtor abre a conexão e depois chama `setupDatabaseSchema()` de `controller/setup.js`. A importação só termina quando os scripts de criação de `zarffe_catalog` e suas tabelas terminam. Basta preparar o servidor e o `.env`; a conta precisa ter permissão para criar o banco e as tabelas. Não há comparação de schemas nem migração de tabelas existentes. Um erro do MySQL durante o preparo é impresso com `console.log()`, interrompe a inicialização e fecha a conexão, preservando o erro para quem importa o módulo.
+
+Exemplo de um arquivo JavaScript na raiz do projeto. O encerramento no `finally` é adequado para este script isolado; na API, a conexão compartilhada deve ser encerrada ao desligar a aplicação, não ao terminar cada requisição:
+
+```js
+import banco from './controller/MySQL.js';
+
+try {
+    console.log(await banco.pingConexao());
+    const materiais = await banco.lerMateriais();
+    const [registros] = await banco.query('SELECT COUNT(*) AS total FROM zarffe_catalog.material');
+    console.log(materiais, registros);
+} finally {
+    await banco.encerrarConexao();
+}
+```
+
+`criarConexao()` usa `createConnection()` de `mysql2/promise`, com usuário `root` e host `127.0.0.1`, sem exigir um banco já criado. Reutiliza a conexão aberta na mesma instância. `encerrarConexao()` espera as operações anteriores e fecha a conexão; se já estiver fechada, não faz nada. Depois, é possível chamar `criarConexao()` novamente. Ambos resolvem sem valor de retorno.
+
+`pingConexao()` retorna `true` quando o servidor responde e lança o erro se falhar. `getPassword()` devolve a senha e `getPort()` devolve a porta como número. Senha ausente ou vazia e porta fora do intervalo de 1 a 65535 geram erros antes da conexão.
+
+`query(sql)` envia a string recebida diretamente a `execute()`, sem alterar, filtrar ou bloquear o SQL, e devolve `[resultado, campos]`. As limitações são as do próprio MySQL e de `execute()`, como uma instrução por chamada; erros do servidor chegam ao chamador. Para tabelas, informe o banco no SQL (por exemplo, `zarffe_catalog.material`) ou selecione-o com `query('USE zarffe_catalog')`. O retorno segue o [wrapper de promises do mysql2](https://sidorares.github.io/node-mysql2/docs/documentation/promise-wrapper).
+
+Os métodos abaixo delegam para `CRUD` e preservam seus [retornos e validações](entidades.md#crud-e-conversão):
+
+| Entidade | Criar | Ler | Atualizar | Deletar |
+| --- | --- | --- | --- | --- |
+| Material | `criarMaterial` | `lerMateriais` | `atualizarMaterial` | `deletarMaterial` |
+| Ferragem | `criarFerragem` | `lerFerragens` | `atualizarFerragem` | `deletarFerragem` |
+| Alça | `criarAlca` | `lerAlcas` | `atualizarAlca` | `deletarAlca` |
+| Zíper | `criarZiper` | `lerZiperes` | `atualizarZiper` | `deletarZiper` |
+| Bolsa | `criarBolsa` | `lerBolsas` | `atualizarBolsa` | `deletarBolsa` |
+| Carteira | `criarCarteira` | `lerCarteiras` | `atualizarCarteira` | `deletarCarteira` |
+| Cinto | `criarCinto` | `lerCintos` | `atualizarCinto` | `deletarCinto` |
+| Mochila | `criarMochila` | `lerMochilas` | `atualizarMochila` | `deletarMochila` |
+
+Criar recebe `(dados)`, ler recebe `(colunas, limite)`, atualizar recebe `(id, dados)` e deletar recebe `(id)`. Sem argumentos, a leitura traz todas as colunas e registros. Por exemplo, `await banco.lerBolsas(['id', 'nome'], 10)` traz até dez bolsas. Tamanho e Genero são categorias, sem tabela própria; as associações em tabelas intermediárias continuam fora do CRUD existente.
+
+O módulo exporta um único objeto compartilhado pelas importações no mesmo processo. Seu construtor chama `criarConexao()`, e a importação aguarda a promessa `pronta`, que inclui a conexão e o preparo dos schemas, antes de entregar o objeto. Se a conexão inicial falhar, a importação falha com o erro original; corrija a configuração e reinicie o processo. A classe não é exportada. O objeto mantém uma conexão e executa suas operações em sequência, inclusive quando recebe chamadas simultâneas. Assim, uma consulta não entra no meio da transação de uma exclusão. Uma falha é repassada ao chamador e não bloqueia a fila. Se a conexão cair, abra outra com `criarConexao()`; não há repetição automática de operações. Não mantenha transações abertas entre chamadas de `query()` enquanto outras operações usam a mesma instância.
+
+Para testar a classe sem acessar o servidor, execute `node --test controller/MySQL.test.js`. Os testes usam uma conexão simulada e o CRUD real, incluindo exclusões e rollback.
