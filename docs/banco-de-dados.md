@@ -15,7 +15,9 @@ Um **material** descreve de que o produto é feito e sua cor. Uma **ferragem** d
 | Alça | Material, tipo e comprimento obrigatórios; ferragem opcional. | [alca.sql](../model/schemes/alca.sql) |
 | Zíper | Ferragem e comprimento obrigatórios. | [ziper.sql](../model/schemes/ziper.sql) |
 
-Todos os produtos têm um material obrigatório e dimensões opcionais, escritas como texto, por exemplo `30 x 20 x 10 cm`.
+Todos os produtos têm um nome obrigatório, um material obrigatório e dimensões opcionais, escritas como texto, por exemplo `30 x 20 x 10 cm`.
+
+Em `bolsa`, `mochila`, `cinto` e `carteira`, o campo `nome` usa `VARCHAR(50) NOT NULL UNIQUE`: aceita até 50 caracteres, não aceita `NULL` e não pode se repetir dentro da mesma tabela. Uma bolsa e uma carteira podem ter o mesmo nome, pois a unicidade é verificada separadamente em cada tabela.
 
 | Produto | Características próprias | Componentes associados | Arquivo |
 | --- | --- | --- | --- |
@@ -49,6 +51,8 @@ O mesmo modelo de componente pode aparecer em vários produtos. Cada par de iden
 - **Exclusões não se propagam automaticamente.** Antes de excluir um registro referenciado, é preciso remover ou ajustar os vínculos que apontam para ele.
 - **Reexecutar os arquivos não atualiza tabelas existentes.** `IF NOT EXISTS` evita recriar uma tabela, mas mudanças posteriores em sua estrutura precisarão de comandos como `ALTER TABLE`.
 
+Se as tabelas já existirem sem `nome`, será necessário adicionar a coluna por uma alteração separada. Havendo produtos cadastrados, preencha seus nomes e resolva as duplicidades em cada tabela antes de aplicar `NOT NULL` e `UNIQUE`. Os arquivos de criação não fazem essa migração.
+
 ## Ordem de criação
 
 Para criar a estrutura manualmente, use um servidor MySQL já configurado e uma conta com permissão para criar o banco e suas tabelas. A modelagem requer MySQL 8.0.16 ou posterior para aplicar as verificações `CHECK`, conforme o [ADR 13](adr/0013-modelar-o-catalogo-com-tabelas-sql-e-relacoes-compartilhadas.md).
@@ -80,7 +84,7 @@ Os arquivos em [model/queries](../model/queries) são executados manualmente; a 
 | Excluir uma alça e seus produtos | [deletar_alca.sql](../model/queries/deletar_alca.sql) |
 | Excluir uma ferragem e seus produtos | [deletar_ferragem.sql](../model/queries/deletar_ferragem.sql) |
 
-As seleções retornam as colunas da própria tabela de produto, em ordem de ID. Os detalhes dos componentes continuam em suas tabelas.
+As seleções usam `SELECT *` e retornam as colunas da própria tabela de produto, incluindo `nome`, em ordem de ID. Os detalhes dos componentes continuam em suas tabelas.
 
 Para excluir, troque `NULL` na linha `SET` do arquivo pelo ID desejado. Por exemplo, no arquivo de material, use `SET @material_id = 7;` para excluir o material 7. Com `NULL` ou um ID inexistente, nenhum registro é excluído.
 

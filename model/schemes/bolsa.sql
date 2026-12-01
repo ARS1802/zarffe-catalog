@@ -3,6 +3,7 @@ USE zarffe_catalog;
 
 CREATE TABLE IF NOT EXISTS bolsa (
     id INT AUTO_INCREMENT,
+    nome VARCHAR(50) NOT NULL UNIQUE,
     material_id INT NOT NULL,
     tamanho ENUM('PP', 'P', 'M', 'G', 'GG') NOT NULL,
     dimensoes VARCHAR(30) NULL,
