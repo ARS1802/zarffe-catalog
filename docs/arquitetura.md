@@ -8,7 +8,7 @@ O catálogo usa JavaScript e segue a divisão MVC: Model cuida dos dados, View a
 
 | Parte | Responsabilidade prevista | O que existe hoje |
 | --- | --- | --- |
-| Model (`model/`) | Conectar ao MySQL com `mysql2`, consultar produtos e transformar registros em objetos JavaScript que possam virar JSON. | Os arquivos de criação do banco e das tabelas em [schemes](../model/schemes). A conexão e as consultas ainda não existem. |
+| Model (`model/`) | Conectar ao MySQL com `mysql2`, consultar produtos e transformar registros em objetos JavaScript que possam virar JSON. | Arquivos SQL em [schemes](../model/schemes) e [queries](../model/queries), além das [entidades e da classe CRUD](entidades.md). A classe Database e a abertura da conexão ainda não existem. |
 | View (`view/`) | Mostrar os produtos usando React, com Vite para desenvolvimento. | Uma [tela inicial](../view/src/App.jsx) com um botão. Ainda não consulta produtos. |
 | Controller (`controller/`) | Receber requisições HTTP pelo Express, chamar Model e responder com JSON. | A API e suas rotas ainda não foram implementadas. |
 

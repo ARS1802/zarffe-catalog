@@ -2,7 +2,7 @@
 
 [Início](../README.md) · Anterior: [Organização do projeto](arquitetura.md) · Próxima leitura: [Desenvolvimento local](desenvolvimento.md)
 
-A estrutura do banco `zarffe_catalog` está definida em [model/schemes](../model/schemes): um arquivo cria o banco e outros 14 criam suas tabelas. Esses arquivos descrevem a modelagem; a aplicação ainda não os executa automaticamente nem consulta os produtos.
+A estrutura do banco `zarffe_catalog` está definida em [model/schemes](../model/schemes): um arquivo cria o banco e outros 14 criam suas tabelas. Esses arquivos descrevem a modelagem; a aplicação ainda não os executa automaticamente. A [classe CRUD](entidades.md) já opera sobre as entidades JavaScript com uma conexão fornecida pelo chamador, mas ainda não estão integradas à interface.
 
 ## Produtos e componentes
 
@@ -17,7 +17,7 @@ Um **material** descreve de que o produto é feito e sua cor. Uma **ferragem** d
 
 Todos os produtos têm um nome obrigatório, um material obrigatório e dimensões opcionais, escritas como texto, por exemplo `30 x 20 x 10 cm`.
 
-Em `bolsa`, `mochila`, `cinto` e `carteira`, o campo `nome` usa `VARCHAR(50) NOT NULL UNIQUE`: aceita até 50 caracteres, não aceita `NULL` e não pode se repetir dentro da mesma tabela. Uma bolsa e uma carteira podem ter o mesmo nome, pois a unicidade é verificada separadamente em cada tabela.
+Em `bolsa`, `mochila`, `cinto` e `carteira`, o campo `nome` usa `VARCHAR(50) NOT NULL`: aceita até 50 caracteres, não aceita `NULL` e permite nomes repetidos, inclusive dentro da mesma tabela.
 
 | Produto | Características próprias | Componentes associados | Arquivo |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ O mesmo modelo de componente pode aparecer em vários produtos. Cada par de iden
 - **Exclusões não se propagam automaticamente.** Antes de excluir um registro referenciado, é preciso remover ou ajustar os vínculos que apontam para ele.
 - **Reexecutar os arquivos não atualiza tabelas existentes.** `IF NOT EXISTS` evita recriar uma tabela, mas mudanças posteriores em sua estrutura precisarão de comandos como `ALTER TABLE`.
 
-Se as tabelas já existirem sem `nome`, será necessário adicionar a coluna por uma alteração separada. Havendo produtos cadastrados, preencha seus nomes e resolva as duplicidades em cada tabela antes de aplicar `NOT NULL` e `UNIQUE`. Os arquivos de criação não fazem essa migração.
+Se as tabelas já existirem sem `nome`, será necessário adicionar a coluna por uma alteração separada. Havendo produtos cadastrados, preencha seus nomes antes de aplicar `NOT NULL`. Os arquivos de criação não fazem essa migração.
 
 ## Ordem de criação
 
@@ -71,7 +71,7 @@ O [ADR 13 — Modelagem do catálogo](adr/0013-modelar-o-catalogo-com-tabelas-sq
 
 ## Consultas básicas
 
-Os arquivos em [model/queries](../model/queries) são executados manualmente; a aplicação ainda não os carrega.
+Os arquivos em [model/queries](../model/queries) podem ser executados manualmente. A [classe CRUD](entidades.md) reaproveita os quatro arquivos de exclusão de componentes, executando um comando por vez com execute().
 
 | Operação | Arquivo |
 | --- | --- |
@@ -92,4 +92,4 @@ Os usos indiretos também contam: excluir um material remove as alças feitas de
 
 As tabelas temporárias guardam quais produtos serão excluídos. Em seguida, o script remove seus vínculos, os próprios produtos e os componentes afetados. Isso respeita as chaves estrangeiras existentes sem alterar os schemes ou desativar suas verificações.
 
-Execute cada arquivo inteiro na mesma conexão e sem outra transação já aberta. A conta precisa poder criar tabelas temporárias. Os comandos entre `START TRANSACTION` e `COMMIT` formam a operação de exclusão. Se qualquer comando falhar, interrompa a execução e execute `ROLLBACK` nessa conexão; não continue até o `COMMIT`. Configure o cliente para parar no primeiro erro, sem opções que forcem a continuação. Numa futura integração com JavaScript, o tratamento de erros deverá executar esse rollback.
+Execute cada arquivo inteiro na mesma conexão e sem outra transação já aberta. A conta precisa poder criar tabelas temporárias. Os comandos entre `START TRANSACTION` e `COMMIT` formam a operação de exclusão. Se qualquer comando falhar, interrompa a execução e execute `ROLLBACK` nessa conexão; não continue até o `COMMIT`. Configure o cliente para parar no primeiro erro, sem opções que forcem a continuação. Na classe CRUD, esse rollback já é feito pelo método delete() quando há falha durante a transação.

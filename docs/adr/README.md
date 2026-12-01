@@ -12,6 +12,10 @@ Um ADR é um registro de decisão de arquitetura: explica o problema, a escolha 
 | [ADR 2](0002-adotar-arquitetura-mvc-para-o-catalogo.md) | Organizar o catálogo em Model, View e Controller. A implementação continua parcial. |
 | [ADR 12](0012-usar-servidor-mysql-existente-e-abandonar-provisionamento-automatico.md) | Usar um MySQL existente, sem instalar ou controlar o servidor pela aplicação. |
 | [ADR 13](0013-modelar-o-catalogo-com-tabelas-sql-e-relacoes-compartilhadas.md) | Modelar produtos e componentes compartilhados em tabelas SQL. |
+| [ADR 14](0014-representar-tabelas-com-entidades-javascript-e-crud-estatico.md) | Representar as tabelas com entidades JavaScript, CRUD estático e conexão recebida de fora. |
+| [ADR 15](0015-centralizar-entidades-e-validacao-na-classe-entity.md) | Histórico da classe Entity, substituído pelo ADR 16. |
+| [ADR 16](0016-separar-persistencia-crud-das-entidades.md) | Separar consultas em CRUD e manter entidades sem conexão ou herança. |
+| [ADR 17](0017-fazer-validacao-estender-crud.md) | Fazer Validacao estender CRUD, evitando ciclo de inicialização. |
 
 ## Histórico substituído
 

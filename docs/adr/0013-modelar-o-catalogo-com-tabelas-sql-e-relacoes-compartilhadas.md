@@ -22,7 +22,7 @@ Cada produto e cada alça têm um material obrigatório. Uma alça pode ter uma 
 
 Usar ENUM para os tamanhos PP, P, M, G e GG e para os gêneros feminino, masculino e unissex. Preservar os demais campos e sua obrigatoriedade conforme o MER, incluindo o gênero opcional de carteiras e notebookSleeve em mochilas. Nomes com acentos passam a ser escritos sem acentos no SQL.
 
-Atualização em 2026-12-01: a pedido do cliente, acrescentar nome VARCHAR(50) NOT NULL UNIQUE em bolsa, mochila, cinto e carteira. Cada produto precisa de um nome de até 50 caracteres, sem repetição dentro de sua tabela. Essa inclusão complementa o MER original e mantém os identificadores e relacionamentos existentes.
+Atualização em 2026-12-01: a pedido do cliente, acrescentar nome VARCHAR(50) NOT NULL em bolsa, mochila, cinto e carteira. Cada produto precisa de um nome de até 50 caracteres, permitindo nomes repetidos dentro de sua tabela. Essa inclusão complementa o MER original e mantém os identificadores e relacionamentos existentes.
 
 Usar InnoDB para as relações e utf8mb4 para os textos. Os CHECKs exigem comprimentos positivos e notebookSleeve igual a 0 ou 1; precisam de MySQL 8.0.16 ou posterior. Não incluir exclusão em cascata: antes de apagar um registro referenciado, é preciso remover seus vínculos.
 
