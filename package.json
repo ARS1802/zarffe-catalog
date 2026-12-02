@@ -23,7 +23,11 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "cd view && vite"
+    "start":"cd controller && node index.js",
+    "dev": "cd view && vite",
+    "build": "cd view && vite build",
+    "lint:view": "oxlint --deny-warnings view/src view/checks",
+    "test:view": "node --test view/checks/*.test.js"
   },
   "dependencies": {
     "bootstrap": "^5.3.9",

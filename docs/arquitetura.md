@@ -9,14 +9,14 @@ O catálogo usa JavaScript e segue a divisão MVC: Model cuida dos dados, View a
 | Parte | Responsabilidade prevista | O que existe hoje |
 | --- | --- | --- |
 | Model (`model/`) | Consultar produtos com a conexão recebida do Controller e transformar registros em objetos JavaScript que possam virar JSON. | Arquivos SQL em [schemes](../model/schemes) e [queries](../model/queries), além das [entidades e da classe CRUD](entidades.md). |
-| View (`view/`) | Mostrar os produtos usando React, com Vite para desenvolvimento. | Uma [tela inicial](../view/src/App.jsx) com um botão. Ainda não consulta produtos. |
+| View (`view/`) | Mostrar os produtos usando React, com Vite para desenvolvimento. | [App.jsx](../view/src/App.jsx) organiza Home, listas, modal e Contato. Os componentes usam Bootstrap e consultam os fetchers existentes. |
 | Controller (`controller/`) | Gerenciar a conexão, chamar Model, receber requisições HTTP pelo Express e responder com JSON. | A classe [MySQL](../controller/MySQL.js) conecta ao servidor e delega operações ao CRUD. A [API local e os fetchers](api.md) já estão implementados. |
 
 As bibliotecas estão declaradas no [package.json](../package.json), mas ter uma dependência instalada não significa que sua integração já esteja pronta.
 
-## Como uma consulta deverá funcionar
+## Como uma consulta funciona
 
-O fluxo abaixo é o planejado; ainda não funciona de ponta a ponta:
+Com a API e o MySQL iniciados, a interface usa este fluxo:
 
 ```text
 Cliente abre a View

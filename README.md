@@ -4,7 +4,9 @@ Catálogo web da Zarffe, uma loja de produtos de couro. A proposta é permitir q
 
 ## Estado atual
 
-A modelagem do banco está definida nos arquivos SQL de [model/schemes](model/schemes). A interface React ainda mostra apenas um botão de apresentação. A classe [MySQL](controller/MySQL.js) já gerencia a conexão e oferece o CRUD das oito entidades. A API local e os fetchers já estão implementados; a consulta de produtos pela interface ainda será integrada.
+A modelagem do banco está definida nos arquivos SQL de [model/schemes](model/schemes). A interface React apresenta a Home com quatro carrosséis, a grade de produtos com “Mostrar mais”, os detalhes em modal e a tela Contato. As consultas usam os fetchers do Controller, com notificações de sucesso e erro. A classe [MySQL](controller/MySQL.js) gerencia a conexão e oferece o CRUD das oito entidades pela API local.
+
+Inicie a API com `node controller/index.js` e a interface com `npm run dev`, depois de configurar o `.env` e iniciar o MySQL. Veja o [guia de desenvolvimento](docs/desenvolvimento.md) para os comandos de validação e as limitações atuais da paginação e dos componentes dos produtos.
 
 ## Por onde começar
 

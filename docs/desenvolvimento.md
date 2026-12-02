@@ -2,7 +2,7 @@
 
 [Início](../README.md) · Anterior: [Banco de dados](banco-de-dados.md)
 
-Hoje é possível abrir a interface inicial. A classe MySQL e a API local já permitem acessar o banco pelo backend; a integração com a interface ainda está pendente. O banco não é necessário para visualizar essa tela.
+A interface tem Home, coleções de produtos, modal de detalhes e Contato. A View já consulta os fetchers do Controller. Sem a API e o MySQL disponíveis, a interface e os contatos continuam acessíveis, mas as coleções mostram a falha de carregamento e permitem tentar novamente.
 
 ## Abrir a interface
 
@@ -13,9 +13,32 @@ npm install
 npm run dev
 ```
 
-Abra o endereço mostrado pelo Vite no terminal. O resultado esperado é uma página com o botão **Zarffe-Catalog**. Para encerrar o servidor de desenvolvimento, use `Ctrl+C`.
+Abra o endereço mostrado pelo Vite no terminal. A Home apresenta a Zarffe e consulta até 15 modelos por coleção. Para encerrar o servidor de desenvolvimento, use `Ctrl+C`.
 
 O comando `dev` está definido no [package.json](../package.json) e inicia apenas a View. Para iniciar a API e configurar a View para usar os fetchers, siga o guia de [API local e fetchers](api.md#iniciar).
+
+### Telas e componentes
+
+- `#/`: Home, com apresentação e carrosséis de bolsas, mochilas, cintos e carteiras.
+- `#/produtos/bolsa` (ou `mochila`, `cinto`, `carteira`): grade de quatro colunas em telas grandes, duas em tablets e uma em celulares pequenos. Carrega 24 produtos e aumenta o limite em 16 a cada clique em “Mostrar mais”.
+- Ao clicar num card, o modal consulta os componentes cujos IDs aparecem no produto. Pode ser fechado pelo X ou por Escape. O foco fica dentro dele e volta ao card quando fecha.
+- `#/contato`: contatos estáticos, sem consultas ao backend. Os dados fornecidos pela loja ficam em `view/src/screen/Contato.jsx`.
+
+O título de cada carrossel abre sua coleção. Home e Contato ficam disponíveis na navegação. As notificações persistem entre telas, na ordem de chegada, e só saem quando o usuário clica no X de cada uma.
+
+As imagens `.jpeg` de `view/src/assets` são ilustrativas. Não são registros inventados: sem produtos retornados pela API, a coleção fica vazia. O gênero aparece como “Gênero não informado” quando o registro não traz esse campo.
+
+A API só aceita `limit`, então “Mostrar mais” pede novamente a lista completa com um limite maior (24, 40, 56…). A View substitui a lista para evitar cards duplicados. Os IDs das relações em tabelas intermediárias ainda não são retornados pela API; por isso, seus componentes não aparecem no modal. Essas escolhas estão no [ADR 26](adr/0026-integrar-telas-react-aos-fetchers-do-catalogo.md).
+
+### Verificar a View
+
+```bash
+npm run build
+npm run lint:view
+npm run test:view
+```
+
+O build fica em `view/dist`. Os testes de componentes usam Node, React e o carregador do Vite já instalados, sem acessar o MySQL. Para conferir a integração real, inicie a API e navegue pelo catálogo com produtos cadastrados. Em desenvolvimento, o StrictMode do React pode executar as consultas iniciais duas vezes; respostas de efeitos encerrados não alteram a tela nem duplicam notificações.
 
 ## Configuração da conexão com o banco
 

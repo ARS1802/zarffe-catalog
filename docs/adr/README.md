@@ -23,6 +23,7 @@ Um ADR é um registro de decisão de arquitetura: explica o problema, a escolha 
 | [ADR 22](0022-encapsular-crud-em-api-express-local-com-fetchers.md) | Encapsular o CRUD em uma API Express local e padronizar seus fetchers. |
 | [ADR 23](0023-centralizar-a-configuracao-do-vite-na-view.md) | Manter uma única configuração do Vite em view/vite.config.js. |
 | [ADR 24](0024-unificar-configuracao-e-preparo-dos-schemas-em-setup.md) | Reunir configuração e preparo dos schemas em controller/setup.js. |
+| [ADR 26](0026-integrar-telas-react-aos-fetchers-do-catalogo.md) | Integrar telas React aos fetchers, com navegação por hash, modal e paginação pelo limite disponível. |
 
 ## Histórico substituído
 
