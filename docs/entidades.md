@@ -2,7 +2,7 @@
 
 [Organização do projeto](arquitetura.md) · [Banco de dados](banco-de-dados.md)
 
-Em `model/entity`, Alca, Bolsa, Carteira, Cinto, Ferragem, Material, Mochila e Ziper representam as oito tabelas principais. Cada coluna é um atributo com o mesmo nome do SQL. `nome` continua obrigatório e permite repetição.
+Em `model/entity`, Alca, Bolsa, Carteira, Cinto, Ferragem, Material, Mochila e Ziper representam as oito tabelas principais. Cada coluna é um atributo com o mesmo nome do SQL. Nos produtos, `nome` continua obrigatório e permite repetição. Em Ferragem, `nome` é opcional, aceita até 255 caracteres e também permite repetição.
 
 O construtor recebe apenas `(registro = {})`. As entidades não recebem conexão, não herdam uma classe base e não fazem consultas. Mantêm os atributos, a validação de tipos e as conversões `fromRegistro()`, `toRegistro()` e `toJSON()`.
 

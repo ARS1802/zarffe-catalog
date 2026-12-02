@@ -4,7 +4,7 @@ USE zarffe_catalog;
 
 CREATE TABLE IF NOT EXISTS mochila (
     id INT AUTO_INCREMENT,
-    nome VARCHAR(50) NOT NULL,
+    nome VARCHAR(200) NOT NULL,
     material_id INT NOT NULL,
     tamanho ENUM('PP', 'P', 'M', 'G', 'GG') NOT NULL,
     dimensoes VARCHAR(30) NULL,

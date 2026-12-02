@@ -60,7 +60,7 @@ Os bodies de POST e PUT devem conter um objeto JSON com os campos da entidade, d
 | --- | --- | --- |
 | Material | `cor`, `descricao` | — |
 | Alca | `material_id`, `tipo`, `comprimento` | `ferragem_id` |
-| Ferragem | `banho` | `metal` |
+| Ferragem | `banho` | `nome` (até 255 caracteres), `metal` |
 | Ziper | `ferragem_id`, `comprimento` | — |
 | Carteira | `nome`, `material_id` | `dimensoes`, `genero` |
 | Bolsa | `nome`, `material_id`, `tamanho`, `genero` | `dimensoes` |

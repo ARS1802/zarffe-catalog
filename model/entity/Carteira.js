@@ -33,7 +33,7 @@ export default class Carteira {
 
     static validarTipos(dados) {
         CRUD.validarInteiro(dados.id, 'id', true);
-        CRUD.validarTexto(dados.nome, 'nome', 50, false);
+        CRUD.validarTexto(dados.nome, 'nome', 200, false);
         CRUD.validarInteiro(dados.material_id, 'material_id', false);
         CRUD.validarTexto(dados.dimensoes, 'dimensoes', 30, true);
         Genero.validar(dados.genero, true);

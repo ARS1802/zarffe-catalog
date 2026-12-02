@@ -3,7 +3,7 @@ USE zarffe_catalog;
 
 CREATE TABLE IF NOT EXISTS cinto (
     id INT AUTO_INCREMENT,
-    nome VARCHAR(50) NOT NULL,
+    nome VARCHAR(200) NOT NULL,
     material_id INT NOT NULL,
     alca_id INT NOT NULL,
     ferragem_id INT NOT NULL,

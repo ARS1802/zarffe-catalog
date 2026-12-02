@@ -11,13 +11,13 @@ Um **material** descreve de que o produto é feito e sua cor. Uma **ferragem** d
 | Cadastro | O que guarda | Arquivo |
 | --- | --- | --- |
 | Material | Cor e descrição obrigatórias. | [material.sql](../model/schemes/material.sql) |
-| Ferragem | Banho obrigatório e metal opcional. | [ferragem.sql](../model/schemes/ferragem.sql) |
+| Ferragem | Banho obrigatório; nome (até 255 caracteres) e metal opcionais. | [ferragem.sql](../model/schemes/ferragem.sql) |
 | Alça | Material, tipo e comprimento obrigatórios; ferragem opcional. | [alca.sql](../model/schemes/alca.sql) |
 | Zíper | Ferragem e comprimento obrigatórios. | [ziper.sql](../model/schemes/ziper.sql) |
 
 Todos os produtos têm um nome obrigatório, um material obrigatório e dimensões opcionais, escritas como texto, por exemplo `30 x 20 x 10 cm`.
 
-Em `bolsa`, `mochila`, `cinto` e `carteira`, o campo `nome` usa `VARCHAR(50) NOT NULL`: aceita até 50 caracteres, não aceita `NULL` e permite nomes repetidos, inclusive dentro da mesma tabela.
+Em `bolsa`, `mochila`, `cinto` e `carteira`, o campo `nome` usa `VARCHAR(200) NOT NULL`: aceita até 200 caracteres, não aceita `NULL` e permite nomes repetidos, inclusive dentro da mesma tabela.
 
 | Produto | Características próprias | Componentes associados | Arquivo |
 | --- | --- | --- | --- |
@@ -111,3 +111,9 @@ Cada comando é enviado separadamente por execute(), sem habilitar multipleState
 A função não abre nem fecha conexões. O construtor do singleton MySQL a chama depois da conexão e aguarda sua conclusão antes de disponibilizar o objeto. Se o preparo falhar, MySQL fecha a conexão e rejeita a inicialização. Execute-a sem outras operações concorrentes na mesma conexão e fora de uma transação. Erros do MySQL são impressos com console.log() e relançados, interrompendo o preparo. Comandos de criação já concluídos podem permanecer no banco: não há rollback global de DDL. Reexecutar os scripts não migra tabelas existentes, pois eles usam IF NOT EXISTS.
 
 Verificação: `node --test controller/MySQL.test.js`. Os testes leem os schemas reais e simulam a conexão; não criam o banco no servidor.
+
+## Nome da ferragem
+
+Ferragem possui `nome VARCHAR(255) NULL`, sem unicidade. A entidade e a API aceitam o nome como texto de até 255 caracteres; quando omitido ou enviado como null, fica null.
+
+Para bancos novos, o campo já está em `model/schemes/ferragem.sql`. Para uma tabela existente que ainda não tenha essa coluna, execute uma única vez [adicionar_nome_ferragem.sql](../model/migrations/adicionar_nome_ferragem.sql). O script preserva os registros e deixa o nome deles inicialmente null. Ele não deve ser executado se a coluna já existir e não é executado automaticamente pelo setup.

@@ -27,6 +27,7 @@
     "dev": "cd view && vite",
     "build": "cd view && vite build",
     "lint:view": "oxlint --deny-warnings view/src view/checks",
+    "test:mock": "node --experimental-test-module-mocks --test mock/compose.test.js controller/setup.test.js",
     "test:view": "node --test view/checks/*.test.js"
   },
   "dependencies": {

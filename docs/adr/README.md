@@ -48,3 +48,5 @@ adr new Titulo da decisao
 ```
 
 Preencha contexto, decisão e consequências em português simples, usando um título sem acentos para o nome do arquivo. Se a escolha substituir uma anterior, relacione os registros e atualize este índice. Uma decisão registrada pode ter implementação pendente; deixe isso explícito.
+
+[ADR 27 — Gerar dados mock em lotes no setup](0027-gerar-dados-mock-em-lotes-no-setup.md).

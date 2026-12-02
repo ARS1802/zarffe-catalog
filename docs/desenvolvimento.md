@@ -61,7 +61,7 @@ A versão necessária do MySQL, a ordem dos arquivos SQL e os limites da criaç�
 
 ## Usar a classe MySQL
 
-Ao importar o singleton, seu construtor abre a conexão e depois chama `setupDatabaseSchema()` de `controller/setup.js`. A importação só termina quando os scripts de criação de `zarffe_catalog` e suas tabelas terminam. Basta preparar o servidor e o `.env`; a conta precisa ter permissão para criar o banco e as tabelas. Não há comparação de schemas nem migração de tabelas existentes. Um erro do MySQL durante o preparo é impresso com `console.log()`, interrompe a inicialização e fecha a conexão, preservando o erro para quem importa o módulo.
+A API importa `controller/setup.js`, que aguarda a conexão do singleton MySQL e executa `setupDatabaseSchema()`. Depois dos schemas, executa a carga fictícia somente com `MYSQL_MOCK_DATA=1`. Basta preparar o servidor e o `.env`; a conta precisa ter permissão para criar o banco e as tabelas e, com mock ativo, ampliar as colunas de nome. Fora dessa ampliação, o setup não migra tabelas existentes. Uma falha durante o preparo interrompe a inicialização e fecha a conexão.
 
 Exemplo de um arquivo JavaScript na raiz do projeto. O encerramento no `finally` é adequado para este script isolado; na API, a conexão compartilhada deve ser encerrada ao desligar a aplicação, não ao terminar cada requisição:
 
@@ -99,6 +99,26 @@ Os métodos abaixo delegam para `CRUD` e preservam seus [retornos e validações
 
 Criar recebe `(dados)`, ler recebe `(colunas, limite)`, atualizar recebe `(id, dados)` e deletar recebe `(id)`. Sem argumentos, a leitura traz todas as colunas e registros. Por exemplo, `await banco.lerBolsas(['id', 'nome'], 10)` traz até dez bolsas. Tamanho e Genero são categorias, sem tabela própria; as associações em tabelas intermediárias continuam fora do CRUD existente.
 
-O módulo exporta um único objeto compartilhado pelas importações no mesmo processo. Seu construtor chama `criarConexao()`, e a importação aguarda a promessa `pronta`, que inclui a conexão e o preparo dos schemas, antes de entregar o objeto. Se a conexão inicial falhar, a importação falha com o erro original; corrija a configuração e reinicie o processo. A classe não é exportada. O objeto mantém uma conexão e executa suas operações em sequência, inclusive quando recebe chamadas simultâneas. Assim, uma consulta não entra no meio da transação de uma exclusão. Uma falha é repassada ao chamador e não bloqueia a fila. Se a conexão cair, abra outra com `criarConexao()`; não há repetição automática de operações. Não mantenha transações abertas entre chamadas de `query()` enquanto outras operações usam a mesma instância.
+O módulo exporta um único objeto compartilhado pelas importações no mesmo processo. Seu construtor chama `criarConexao()`, e a importação aguarda a promessa `pronta`, que inclui a abertura da conexão, antes de entregar o objeto. O preparo dos schemas e a carga opcional ficam no setup importado pela API. Se a conexão inicial falhar, a importação falha com o erro original; corrija a configuração e reinicie o processo. A classe não é exportada. O objeto mantém uma conexão e executa suas operações em sequência, inclusive quando recebe chamadas simultâneas. Assim, uma consulta não entra no meio da transação de uma exclusão. Uma falha é repassada ao chamador e não bloqueia a fila. Se a conexão cair, abra outra com `criarConexao()`; não há repetição automática de operações. Não mantenha transações abertas entre chamadas de `query()` enquanto outras operações usam a mesma instância.
 
 Para testar a classe sem acessar o servidor, execute `node --test controller/MySQL.test.js`. Os testes usam uma conexão simulada e o CRUD real, incluindo exclusões e rollback.
+
+## Dados fictícios para o experimento
+
+Defina `MYSQL_MOCK_DATA=1` no `.env` e inicie a API com `npm start`. Ao final de `controller/setup.js`, depois da conexão e dos schemas, serão acrescentados **10 milhões de registros em cada uma** das tabelas `bolsa`, `carteira`, `cinto` e `mochila`: 40 milhões de produtos, além dos componentes e vínculos. Com `0`, variável ausente ou qualquer valor diferente da string `1`, o fluxo padrão continua sem ler os arquivos mock ou inserir dados fictícios.
+
+`mock/compose.js` lê os textos separados por vírgulas ou quebras de linha, ignora espaços externos e entradas vazias e sorteia combinações. Os arquivos de nomes dos produtos ficam em `mock/nomenclatura/`. Cada nome segue a ordem **nome do produto + ocasião + estilo**, separados por espaços; nomes repetidos são permitidos. Arquivos vazios e textos ou combinações que ultrapassem os limites das colunas interrompem a carga antes das inserções.
+
+A carga cria um material por descrição, uma ferragem por nome, uma alça por tipo e um zíper por ferragem nova. Cores, metais, banhos, comprimentos e referências são sorteados. Os produtos usam esses novos componentes. Cada bolsa recebe uma alça, uma ferragem e um zíper; cada carteira recebe um zíper; cada mochila recebe uma ferragem e um zíper. O cinto recebe alça e ferragem nas próprias colunas.
+
+A inserção usa lotes de até 1.000 produtos, mantendo só o lote atual em memória. Cada lote e seus vínculos são confirmados na mesma transação. O terminal informa o avanço a cada milhão e ao terminar cada tabela. A API só começa a atender depois de concluir a carga, que pode consumir bastante tempo e espaço em disco.
+
+**Cada inicialização com `MYSQL_MOCK_DATA=1` acrescenta uma nova carga completa.** Não há limpeza nem retomada automática: se houver falha, o lote atual é desfeito, mas os lotes anteriores e os componentes já confirmados permanecem. Depois da carga, volte a opção para `0` para iniciar normalmente.
+
+O nome dos produtos aceita até 200 caracteres nas entidades e nos schemas. Com mock ativo, o setup amplia automaticamente colunas menores que 200 nas tabelas existentes. Sem mock, essa atualização pode ser feita com [ampliar_nome_produtos.sql](../model/migrations/ampliar_nome_produtos.sql). O setup não corrige outras diferenças de schema; se a tabela `ferragem` ainda não possui `nome`, aplique a migração descrita no [guia do banco](banco-de-dados.md).
+
+Para verificar a composição e a carga com conexão simulada, sem inserir milhões de registros:
+
+```bash
+npm run test:mock
+```
