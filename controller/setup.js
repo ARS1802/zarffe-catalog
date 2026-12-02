@@ -13,12 +13,6 @@ const arquivos = [
   "carteira.sql",
   "cinto.sql",
   "mochila.sql",
-  "bolsa_alca.sql",
-  "bolsa_ferragem.sql",
-  "bolsa_ziper.sql",
-  "carteira_ziper.sql",
-  "mochila_ferragem.sql",
-  "mochila_ziper.sql",
 ];
 
 async function lerArquivo(nome) {
@@ -65,6 +59,13 @@ export async function inserirDadosMock(quantidadePorTabela = 10_000_000) {
   const { carregarFontes, comporComponentes, comporLoteProdutos, tabelasProdutos } = await import('../mock/compose.js');
   // Valida todos os textos antes de alterar tabelas ou inserir dados.
   const fontes = await carregarFontes();
+  const [nomeFerragem] = await banco.query(
+    `SELECT COLUMN_NAME AS nome FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ferragem' AND COLUMN_NAME = 'nome'`,
+  );
+  if (nomeFerragem.length === 0) {
+    await banco.query('ALTER TABLE ferragem ADD COLUMN nome VARCHAR(255) NULL AFTER id');
+  }
   const [colunas] = await banco.query(
     `SELECT TABLE_NAME AS tabela, CHARACTER_MAXIMUM_LENGTH AS limite
      FROM information_schema.COLUMNS
@@ -99,17 +100,9 @@ export async function inserirDadosMock(quantidadePorTabela = 10_000_000) {
       console.log(`Mock: iniciando ${quantidadePorTabela} registros em ${tabela}.`);
       for (let inseridos = 0; inseridos < quantidadePorTabela;) {
         const quantidade = Math.min(tamanhoLote, quantidadePorTabela - inseridos);
-        const { registros, vinculos } = comporLoteProdutos(tabela, fontes, ids, quantidade);
+        const registros = comporLoteProdutos(tabela, fontes, ids, quantidade);
         await banco.query('START TRANSACTION');
-        const resultado = await inserirRegistros(tabela, registros);
-        // INSERT simples reserva os IDs do lote; o incremento da sessão pode ser maior que 1.
-        for (const [componente, componentes] of Object.entries(vinculos)) {
-          const relacoes = componentes.map((id, indice) => ({
-            [`${tabela}_id`]: resultado.insertId + indice * incremento,
-            [`${componente}_id`]: id,
-          }));
-          await inserirRegistros(`${tabela}_${componente}`, relacoes);
-        }
+        await inserirRegistros(tabela, registros);
         await banco.query('COMMIT');
         inseridos += quantidade;
         if (inseridos % 1_000_000 === 0 || inseridos === quantidadePorTabela) {

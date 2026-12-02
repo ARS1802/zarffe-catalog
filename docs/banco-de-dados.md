@@ -2,7 +2,7 @@
 
 [Início](../README.md) · Anterior: [Organização do projeto](arquitetura.md) · Próxima leitura: [Desenvolvimento local](desenvolvimento.md)
 
-A estrutura do banco `zarffe_catalog` está definida em [model/schemes](../model/schemes): um arquivo cria o banco e outros 14 criam suas tabelas. Esses arquivos descrevem a modelagem e são executados automaticamente pelo singleton MySQL depois de abrir a conexão. A [classe CRUD](entidades.md) já opera sobre as entidades JavaScript com uma conexão fornecida pelo chamador, mas ainda não estão integradas à interface.
+A estrutura do banco `zarffe_catalog` está definida em [model/schemes](../model/schemes): um arquivo cria o banco e oito criam suas tabelas. O Controller executa esses schemas depois de abrir a conexão. A API devolve os IDs dos componentes, e o modal da View consulta seus detalhes pelos fetchers.
 
 ## Produtos e componentes
 
@@ -21,10 +21,10 @@ Em `bolsa`, `mochila`, `cinto` e `carteira`, o campo `nome` usa `VARCHAR(200) NO
 
 | Produto | Características próprias | Componentes associados | Arquivo |
 | --- | --- | --- | --- |
-| Bolsa | Tamanho e gênero obrigatórios. | Nenhuma ou várias alças, ferragens e zíperes. | [bolsa.sql](../model/schemes/bolsa.sql) |
-| Mochila | Tamanho e indicação de compartimento para notebook obrigatórios. | Nenhuma ou várias ferragens; deve ter pelo menos um zíper. Não possui vínculo com alças. | [mochila.sql](../model/schemes/mochila.sql) |
+| Bolsa | Tamanho e gênero obrigatórios. | Uma alça, uma ferragem e um zíper opcionais, cada um em sua coluna de ID. | [bolsa.sql](../model/schemes/bolsa.sql) |
+| Mochila | Tamanho e indicação de compartimento para notebook obrigatórios. | Uma ferragem opcional e exatamente um zíper obrigatório. Não possui vínculo com alças. | [mochila.sql](../model/schemes/mochila.sql) |
 | Cinto | Tamanho e gênero obrigatórios. | Exatamente uma alça e uma ferragem. | [cinto.sql](../model/schemes/cinto.sql) |
-| Carteira | Gênero opcional; não tem campo de tamanho. | Nenhum ou vários zíperes. | [carteira.sql](../model/schemes/carteira.sql) |
+| Carteira | Gênero opcional; não tem campo de tamanho. | Um zíper opcional. | [carteira.sql](../model/schemes/carteira.sql) |
 
 Os tamanhos aceitos são `PP`, `P`, `M`, `G` e `GG`. Os gêneros aceitos são `feminino`, `masculino` e `unissex`. O campo `notebookSleeve` da mochila usa `0` para não e `1` para sim. Comprimentos de alças e zíperes são números inteiros positivos em centímetros.
 
@@ -32,26 +32,22 @@ Os tamanhos aceitos são `PP`, `P`, `M`, `G` e `GG`. Os gêneros aceitos são `f
 
 Cada cadastro tem um `id`, seu identificador único. Um campo como `material_id` aponta para um material já cadastrado. Essa ligação é uma **chave estrangeira**: o banco exige que o registro apontado exista.
 
-Quando um produto pode ter vários componentes, usamos uma **tabela intermediária**. Por exemplo, uma bolsa com dois modelos de zíper terá duas linhas em `bolsa_ziper`. Uma bolsa sem zíper não terá linhas nessa tabela.
+Cada produto guarda diretamente seus componentes, como já acontecia com cinto. Não existem tabelas intermediárias:
 
-| Vínculo | Tabela intermediária |
+| Produto | IDs de componentes além de `material_id` |
 | --- | --- |
-| Bolsa → alças | [bolsa_alca](../model/schemes/bolsa_alca.sql) |
-| Bolsa → ferragens | [bolsa_ferragem](../model/schemes/bolsa_ferragem.sql) |
-| Bolsa → zíperes | [bolsa_ziper](../model/schemes/bolsa_ziper.sql) |
-| Mochila → ferragens | [mochila_ferragem](../model/schemes/mochila_ferragem.sql) |
-| Mochila → zíperes | [mochila_ziper](../model/schemes/mochila_ziper.sql) |
-| Carteira → zíperes | [carteira_ziper](../model/schemes/carteira_ziper.sql) |
+| Bolsa | `alca_id`, `ferragem_id`, `ziper_id`: opcionais. |
+| Carteira | `ziper_id`: opcional. |
+| Mochila | `ferragem_id`: opcional; `ziper_id`: obrigatório. Sem alça. |
+| Cinto | `alca_id`, `ferragem_id`: obrigatórios. |
 
-O mesmo modelo de componente pode aparecer em vários produtos. Cada par de identificadores só pode aparecer uma vez na tabela intermediária; esses vínculos não registram quantidade de peças.
+Um ID opcional pode ser `NULL`. Cada coluna aponta para no máximo um modelo de componente, que pode ser compartilhado entre vários produtos. As colunas não registram quantidade de peças.
 
 ## Limites que precisam ser respeitados
 
-- **Toda mochila deve ter pelo menos um zíper.** A aplicação ainda precisará validar isso, inclusive ao remover vínculos. As chaves estrangeiras de [mochila_ziper.sql](../model/schemes/mochila_ziper.sql) não garantem esse mínimo.
-- **Exclusões não se propagam automaticamente.** Antes de excluir um registro referenciado, é preciso remover ou ajustar os vínculos que apontam para ele.
-- **Reexecutar os arquivos não atualiza tabelas existentes.** `IF NOT EXISTS` evita recriar uma tabela, mas mudanças posteriores em sua estrutura precisarão de comandos como `ALTER TABLE`.
-
-Se as tabelas já existirem sem `nome`, será necessário adicionar a coluna por uma alteração separada. Havendo produtos cadastrados, preencha seus nomes antes de aplicar `NOT NULL`. Os arquivos de criação não fazem essa migração.
+- **Toda mochila tem um zíper.** A entidade exige `ziper_id`, e o banco exige `NOT NULL` e uma chave estrangeira válida.
+- **Exclusões não se propagam automaticamente pelo banco.** Os scripts do CRUD removem primeiro os produtos dependentes e depois os componentes.
+- **Reexecutar os schemas não atualiza tabelas existentes.** A troca do modelo antigo requer a recriação descrita abaixo.
 
 ## Ordem de criação
 
@@ -63,15 +59,14 @@ Execute os arquivos de `model/schemes` nesta ordem, para que cada tabela referen
 2. `material.sql` e `ferragem.sql`.
 3. `alca.sql` e `ziper.sql`.
 4. `carteira.sql`, `bolsa.sql`, `mochila.sql` e `cinto.sql`.
-5. `bolsa_alca.sql`, `bolsa_ferragem.sql`, `bolsa_ziper.sql`, `mochila_ferragem.sql`, `mochila_ziper.sql` e `carteira_ziper.sql`.
 
 Dentro de cada etapa, a ordem é livre. Cada arquivo de tabela contém `USE zarffe_catalog` para selecionar o banco. A criação usa InnoDB para as relações e `utf8mb4` para os textos.
 
-O [ADR 13 — Modelagem do catálogo](adr/0013-modelar-o-catalogo-com-tabelas-sql-e-relacoes-compartilhadas.md) explica por que os componentes são compartilhados e por que foram criadas tabelas intermediárias.
+O [ADR 28](adr/0028-referenciar-componentes-diretamente-nos-produtos.md) registra a substituição das tabelas intermediárias pelos IDs explícitos. Os componentes continuam compartilhados.
 
 ## Consultas básicas
 
-Os arquivos em [model/queries](../model/queries) podem ser executados manualmente. A [classe CRUD](entidades.md) reaproveita os quatro arquivos de exclusão de componentes, executando um comando por vez com execute().
+Os arquivos em [model/queries](../model/queries) podem ser executados manualmente. A [classe CRUD](entidades.md) reaproveita os quatro arquivos de exclusão de componentes, executando um comando por vez. Consultas de dados usam `execute()`; comandos de transação usam `query()`.
 
 | Operação | Arquivo |
 | --- | --- |
@@ -84,36 +79,38 @@ Os arquivos em [model/queries](../model/queries) podem ser executados manualment
 | Excluir uma alça e seus produtos | [deletar_alca.sql](../model/queries/deletar_alca.sql) |
 | Excluir uma ferragem e seus produtos | [deletar_ferragem.sql](../model/queries/deletar_ferragem.sql) |
 
-As seleções usam `SELECT *` e retornam as colunas da própria tabela de produto, incluindo `nome`, em ordem de ID. Os detalhes dos componentes continuam em suas tabelas.
+As seleções usam `SELECT *` e retornam as colunas da própria tabela de produto, incluindo `nome` e os IDs dos componentes, em ordem de ID. Os detalhes dos componentes continuam em suas tabelas.
 
 Para excluir, troque `NULL` na linha `SET` do arquivo pelo ID desejado. Por exemplo, no arquivo de material, use `SET @material_id = 7;` para excluir o material 7. Com `NULL` ou um ID inexistente, nenhum registro é excluído.
 
 Os usos indiretos também contam: excluir um material remove as alças feitas dele e os produtos que usam essas alças; excluir uma ferragem remove as alças e os zíperes que usam essa ferragem, além dos produtos relacionados. O produto inteiro é excluído mesmo que tenha outros componentes. Os demais modelos de componentes são preservados, assim como os produtos sem relação com o componente escolhido.
 
-As tabelas temporárias guardam quais produtos serão excluídos. Em seguida, o script remove seus vínculos, os próprios produtos e os componentes afetados. Isso respeita as chaves estrangeiras existentes sem alterar os schemes ou desativar suas verificações.
+Os scripts bloqueiam os componentes com `FOR UPDATE`, removem os produtos pelas referências diretas e indiretas e depois removem os componentes. Não usam tabelas temporárias nem desativam as chaves estrangeiras.
 
-Execute cada arquivo inteiro na mesma conexão e sem outra transação já aberta. A conta precisa poder criar tabelas temporárias. Os comandos entre `START TRANSACTION` e `COMMIT` formam a operação de exclusão. Se qualquer comando falhar, interrompa a execução e execute `ROLLBACK` nessa conexão; não continue até o `COMMIT`. Configure o cliente para parar no primeiro erro, sem opções que forcem a continuação. Na classe CRUD, esse rollback já é feito pelo método delete() quando há falha durante a transação.
+Execute cada arquivo inteiro na mesma conexão e sem outra transação já aberta. Os comandos entre `START TRANSACTION` e `COMMIT` formam a operação de exclusão. Se qualquer comando falhar, interrompa a execução e execute `ROLLBACK` nessa conexão; não continue até o `COMMIT`. Configure o cliente para parar no primeiro erro, sem opções que forcem a continuação. Na classe CRUD, esse rollback já é feito pelo método delete() quando há falha durante a transação.
 
 ## Preparar os schemas pela conexão
 
-A função exportada por [controller/setup.js](../controller/setup.js) lê os arquivos em model/schemes e executa os comandos na ordem acima. Ela recebe uma conexão mysql2 já aberta, tradicional ou com promises:
+`controller/setup.js` importa o singleton MySQL, aguarda a conexão e chama `setupDatabaseSchema()`, que lê os arquivos antes de executar seus comandos por `banco.query()`. A carga mock opcional vem depois. Se o preparo falhar, a conexão é fechada e a inicialização falha. Os caminhos são relativos ao módulo, sem depender da pasta onde Node foi iniciado.
 
-```js
-import { setupDatabaseSchema } from '../controller/setup.js';
+O setup não apaga tabelas automaticamente. Comandos DDL já concluídos podem permanecer após uma falha; não existe rollback global da criação.
 
-await setupDatabaseSchema(conexao);
+## Trocar o modelo antigo pelos IDs explícitos
+
+A migração deste experimento descarta os produtos antigos e suas associações, preservando material, ferragem, alça e zíper. Pare a API e execute [recriar_produtos_com_ids.sql](../model/migrations/recriar_produtos_com_ids.sql) uma única vez. Exemplo no Bash, ajustando a porta ao seu `.env`:
+
+```bash
+mysql --host=127.0.0.1 --port=3306 --user=root --password < model/migrations/recriar_produtos_com_ids.sql
 ```
 
-A conexão deve estar aberta sem exigir um banco que ainda não existe. A função cria zarffe_catalog e executa os USE presentes nos scripts, deixando esse banco selecionado. Todos os arquivos são lidos antes de iniciar as consultas; os caminhos são relativos ao módulo, independentemente da pasta onde o Node foi iniciado.
+Depois inicie a API para criar as quatro tabelas de produtos no formato novo. Com `MYSQL_MOCK_DATA=1`, serão gerados novamente 10 milhões de produtos por tabela; com `0`, ficam vazias. O arquivo de migração não faz parte da inicialização normal.
 
-Cada comando é enviado separadamente por execute(), sem habilitar multipleStatements. Os arquivos atuais usam comandos simples e comentários de linha; procedimentos, delimitadores especiais ou ponto e vírgula dentro de textos SQL exigirão adaptar a separação de comandos.
+## Verificar a integração
 
-A função não abre nem fecha conexões. O construtor do singleton MySQL a chama depois da conexão e aguarda sua conclusão antes de disponibilizar o objeto. Se o preparo falhar, MySQL fecha a conexão e rejeita a inicialização. Execute-a sem outras operações concorrentes na mesma conexão e fora de uma transação. Erros do MySQL são impressos com console.log() e relançados, interrompendo o preparo. Comandos de criação já concluídos podem permanecer no banco: não há rollback global de DDL. Reexecutar os scripts não migra tabelas existentes, pois eles usam IF NOT EXISTS.
-
-Verificação: `node --test controller/MySQL.test.js`. Os testes leem os schemas reais e simulam a conexão; não criam o banco no servidor.
+`npm run test:model` verifica as entidades e o contrato de IDs; `npm run test:mock` verifica composição e lotes sem acessar o banco. `npm run test:integration` usa as credenciais locais do `.env` para criar um banco separado chamado `zarffe_catalog_test_<PID>`, testa schemas, API, exclusões, rollback, carga pequena e migração, e remove esse banco ao terminar. Não executa os testes no catálogo real.
 
 ## Nome da ferragem
 
 Ferragem possui `nome VARCHAR(255) NULL`, sem unicidade. A entidade e a API aceitam o nome como texto de até 255 caracteres; quando omitido ou enviado como null, fica null.
 
-Para bancos novos, o campo já está em `model/schemes/ferragem.sql`. Para uma tabela existente que ainda não tenha essa coluna, execute uma única vez [adicionar_nome_ferragem.sql](../model/migrations/adicionar_nome_ferragem.sql). O script preserva os registros e deixa o nome deles inicialmente null. Ele não deve ser executado se a coluna já existir e não é executado automaticamente pelo setup.
+Para bancos novos, o campo já está em `model/schemes/ferragem.sql`. Para uma tabela existente que ainda não tenha essa coluna, execute uma única vez [adicionar_nome_ferragem.sql](../model/migrations/adicionar_nome_ferragem.sql). O script preserva os registros e deixa o nome deles inicialmente null. Ele não deve ser executado se a coluna já existir. Com mock ativo, o setup também adiciona essa coluna quando ausente.

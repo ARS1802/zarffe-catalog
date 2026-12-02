@@ -23,3 +23,5 @@ Ampliar nome para VARCHAR(200) nos quatro schemas e nas validações das entidad
 A carga adiciona 40 milhões de produtos mais componentes e vínculos a cada início com a opção ativa. A API aguarda tudo terminar. O consumo de memória não cresce junto com a quantidade total de produtos, mas o banco precisa de espaço e tempo para armazená-los.
 
 Uma falha desfaz o lote atual; os anteriores continuam gravados. Não há retomada nem remoção automática. Depois do experimento, mudar a opção para 0 evita uma nova carga. Com mock desativado, a inicialização segue o fluxo anterior.
+
+Correção em 2026-12-02: antes da carga mock, verificar também se ferragem.nome existe e adicionar a coluna opcional VARCHAR(255) quando ausente. CREATE TABLE IF NOT EXISTS não atualiza tabelas antigas; a adição mantém os registros existentes e não se repete nas próximas cargas.

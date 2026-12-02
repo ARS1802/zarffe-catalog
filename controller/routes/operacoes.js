@@ -59,12 +59,9 @@ export default function criarRotas(Entidade, operacoes) {
 
   rota.get("/:id", async (req, res) => {
     const id = lerInteiro(req.params.id, "id", 1);
-    // O CRUD atual só lê listas; usar uma consulta por ID quando Model oferecer esse método.
-    const registros = await aguardarBanco(() => operacoes.ler(null));
-    for (const registro of registros) {
-      if (registro.id === id) {
-        return res.json(Entidade.fromRegistro(registro).toJSON());
-      }
+    const registro = await aguardarBanco(() => operacoes.lerPorId(id));
+    if (registro) {
+      return res.json(Entidade.fromRegistro(registro).toJSON());
     }
     res.status(404).json({ erro: "Not Found" });
   });

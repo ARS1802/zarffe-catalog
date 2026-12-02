@@ -62,9 +62,9 @@ Os bodies de POST e PUT devem conter um objeto JSON com os campos da entidade, d
 | Alca | `material_id`, `tipo`, `comprimento` | `ferragem_id` |
 | Ferragem | `banho` | `nome` (até 255 caracteres), `metal` |
 | Ziper | `ferragem_id`, `comprimento` | — |
-| Carteira | `nome`, `material_id` | `dimensoes`, `genero` |
-| Bolsa | `nome`, `material_id`, `tamanho`, `genero` | `dimensoes` |
-| Mochila | `nome`, `material_id`, `tamanho`, `notebookSleeve` | `dimensoes` |
+| Carteira | `nome`, `material_id` | `ziper_id`, `dimensoes`, `genero` |
+| Bolsa | `nome`, `material_id`, `tamanho`, `genero` | `alca_id`, `ferragem_id`, `ziper_id`, `dimensoes` |
+| Mochila | `nome`, `material_id`, `ziper_id`, `tamanho`, `notebookSleeve` | `ferragem_id`, `dimensoes` |
 | Cinto | `nome`, `material_id`, `alca_id`, `ferragem_id`, `tamanho`, `genero` | `dimensoes` |
 
 As validações e os formatos são os definidos em `model/entity`. IDs e comprimentos são números, não strings. `notebookSleeve` aceita booleanos ou 0/1 e volta no JSON como 0/1. Tamanho aceita `PP`, `P`, `M`, `G` e `GG`; gênero aceita `feminino`, `masculino` e `unissex`.
@@ -127,6 +127,6 @@ Todas as operações de dados usam os métodos CRUD de MySQL. Não existe rota p
 
 O prazo de três minutos inclui a espera na fila da conexão e limita a resposta HTTP. Ele não cancela uma operação já enfileirada ou em execução: uma gravação pode terminar depois de o cliente receber 503. Consulte o estado antes de repetir uma gravação cujo resultado ficou incerto.
 
-A API preserva as exclusões em cascata do CRUD. Associações nas tabelas intermediárias continuam fora destas rotas. A criação de Mochila ainda não cadastra seus vínculos com zíperes.
+A API preserva as exclusões em cascata do CRUD. Os IDs dos componentes são aceitos em POST e PUT e devolvidos em GET, inclusive nas listagens. IDs opcionais podem ser null; Mochila exige ziper_id e não aceita alca_id. GET por ID consulta somente o registro solicitado. O modal usa os fetchers de material, alça, ferragem e zíper para mostrar os componentes cujos IDs estão preenchidos.
 
 Nenhum teste foi criado ou executado nesta etapa, conforme solicitado.

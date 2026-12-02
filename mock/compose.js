@@ -85,17 +85,14 @@ export function comporComponentes(tabela, fontes, ids) {
 export function comporLoteProdutos(tabela, fontes, ids, quantidade) {
     if (!tabelasProdutos.includes(tabela)) throw new Error(`Tabela de produtos desconhecida: ${tabela}.`);
     const registros = [];
-    const vinculos = {};
-    if (tabela === 'bolsa') vinculos.alca = [];
-    if (tabela === 'bolsa' || tabela === 'mochila') vinculos.ferragem = [];
-    if (tabela !== 'cinto') vinculos.ziper = [];
-
     for (let indice = 0; indice < quantidade; indice++) {
         const registro = { nome: comporNome(tabela, fontes), material_id: sortear(ids.material) };
-        if (tabela === 'cinto') {
+        if (tabela === 'cinto' || tabela === 'bolsa') {
             registro.alca_id = sortear(ids.alca);
             registro.ferragem_id = sortear(ids.ferragem);
         }
+        if (tabela === 'mochila') registro.ferragem_id = sortear(ids.ferragem);
+        if (tabela !== 'cinto') registro.ziper_id = sortear(ids.ziper);
         if (tabela !== 'carteira') registro.tamanho = sortear(Tamanho.valores);
         registro.dimensoes = tabela === 'cinto'
             ? `${inteiro(80, 130)} x ${inteiro(2, 5)} cm`
@@ -103,9 +100,6 @@ export function comporLoteProdutos(tabela, fontes, ids, quantidade) {
         if (tabela === 'mochila') registro.notebookSleeve = inteiro(0, 1);
         else registro.genero = sortear(Genero.valores);
         registros.push(registro);
-        for (const componente of Object.keys(vinculos)) {
-            vinculos[componente].push(sortear(ids[componente]));
-        }
     }
-    return { registros, vinculos };
+    return registros;
 }

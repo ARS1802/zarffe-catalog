@@ -28,7 +28,7 @@ O título de cada carrossel abre sua coleção. Home e Contato ficam disponívei
 
 As imagens `.jpeg` de `view/src/assets` são ilustrativas. Não são registros inventados: sem produtos retornados pela API, a coleção fica vazia. O gênero aparece como “Gênero não informado” quando o registro não traz esse campo.
 
-A API só aceita `limit`, então “Mostrar mais” pede novamente a lista completa com um limite maior (24, 40, 56…). A View substitui a lista para evitar cards duplicados. Os IDs das relações em tabelas intermediárias ainda não são retornados pela API; por isso, seus componentes não aparecem no modal. Essas escolhas estão no [ADR 26](adr/0026-integrar-telas-react-aos-fetchers-do-catalogo.md).
+A API só aceita `limit`, então “Mostrar mais” pede novamente a lista completa com um limite maior (24, 40, 56…). A View substitui a lista para evitar cards duplicados. A API retorna os IDs explícitos dos componentes. O modal consulta cada ID preenchido e mostra seus detalhes; componentes opcionais com null não geram consultas nem seções. Veja o [ADR 28](adr/0028-referenciar-componentes-diretamente-nos-produtos.md).
 
 ### Verificar a View
 
@@ -82,7 +82,7 @@ try {
 
 `pingConexao()` retorna `true` quando o servidor responde e lança o erro se falhar. `getPassword()` devolve a senha e `getPort()` devolve a porta como número. Senha ausente ou vazia e porta fora do intervalo de 1 a 65535 geram erros antes da conexão.
 
-`query(sql)` envia a string recebida diretamente a `execute()`, sem alterar, filtrar ou bloquear o SQL, e devolve `[resultado, campos]`. As limitações são as do próprio MySQL e de `execute()`, como uma instrução por chamada; erros do servidor chegam ao chamador. Para tabelas, informe o banco no SQL (por exemplo, `zarffe_catalog.material`) ou selecione-o com `query('USE zarffe_catalog')`. O retorno segue o [wrapper de promises do mysql2](https://sidorares.github.io/node-mysql2/docs/documentation/promise-wrapper).
+`query(sql, valores)` delega ao `query()` da conexão e `execute(sql, valores)` delega ao `execute()`, ambos devolvendo `[resultado, campos]`. `query()` atende comandos de sessão e transação, enquanto `execute()` usa prepared statements para consultas de dados. Cada chamada envia uma instrução; erros do servidor chegam ao chamador. Para tabelas, informe o banco no SQL (por exemplo, `zarffe_catalog.material`) ou selecione-o com `query('USE zarffe_catalog')`. O retorno segue o [wrapper de promises do mysql2](https://sidorares.github.io/node-mysql2/docs/documentation/promise-wrapper).
 
 Os métodos abaixo delegam para `CRUD` e preservam seus [retornos e validações](entidades.md#crud-e-conversão):
 
@@ -97,28 +97,30 @@ Os métodos abaixo delegam para `CRUD` e preservam seus [retornos e validações
 | Cinto | `criarCinto` | `lerCintos` | `atualizarCinto` | `deletarCinto` |
 | Mochila | `criarMochila` | `lerMochilas` | `atualizarMochila` | `deletarMochila` |
 
-Criar recebe `(dados)`, ler recebe `(colunas, limite)`, atualizar recebe `(id, dados)` e deletar recebe `(id)`. Sem argumentos, a leitura traz todas as colunas e registros. Por exemplo, `await banco.lerBolsas(['id', 'nome'], 10)` traz até dez bolsas. Tamanho e Genero são categorias, sem tabela própria; as associações em tabelas intermediárias continuam fora do CRUD existente.
+Criar recebe `(dados)`, ler recebe `(colunas, limite)`, atualizar recebe `(id, dados)` e deletar recebe `(id)`. Sem argumentos, a leitura traz todas as colunas e registros. Por exemplo, `await banco.lerBolsas(['id', 'nome'], 10)` traz até dez bolsas. Os métodos `lerBolsaPorId(id)`, `lerMochilaPorId(id)` e equivalentes consultam diretamente um registro. Os IDs dos componentes fazem parte dos produtos no CRUD. Tamanho e Genero são categorias, sem tabela própria.
 
 O módulo exporta um único objeto compartilhado pelas importações no mesmo processo. Seu construtor chama `criarConexao()`, e a importação aguarda a promessa `pronta`, que inclui a abertura da conexão, antes de entregar o objeto. O preparo dos schemas e a carga opcional ficam no setup importado pela API. Se a conexão inicial falhar, a importação falha com o erro original; corrija a configuração e reinicie o processo. A classe não é exportada. O objeto mantém uma conexão e executa suas operações em sequência, inclusive quando recebe chamadas simultâneas. Assim, uma consulta não entra no meio da transação de uma exclusão. Uma falha é repassada ao chamador e não bloqueia a fila. Se a conexão cair, abra outra com `criarConexao()`; não há repetição automática de operações. Não mantenha transações abertas entre chamadas de `query()` enquanto outras operações usam a mesma instância.
 
-Para testar a classe sem acessar o servidor, execute `node --test controller/MySQL.test.js`. Os testes usam uma conexão simulada e o CRUD real, incluindo exclusões e rollback.
+Use `npm run test:model`, `npm run test:mock` e `npm run test:integration` para verificar os contratos, a carga e as operações reais em um banco de teste separado.
 
 ## Dados fictícios para o experimento
 
-Defina `MYSQL_MOCK_DATA=1` no `.env` e inicie a API com `npm start`. Ao final de `controller/setup.js`, depois da conexão e dos schemas, serão acrescentados **10 milhões de registros em cada uma** das tabelas `bolsa`, `carteira`, `cinto` e `mochila`: 40 milhões de produtos, além dos componentes e vínculos. Com `0`, variável ausente ou qualquer valor diferente da string `1`, o fluxo padrão continua sem ler os arquivos mock ou inserir dados fictícios.
+Defina `MYSQL_MOCK_DATA=1` no `.env` e inicie a API com `npm start`. Ao final de `controller/setup.js`, depois da conexão e dos schemas, serão acrescentados **10 milhões de registros em cada uma** das tabelas `bolsa`, `carteira`, `cinto` e `mochila`: 40 milhões de produtos, além dos componentes. Com `0`, variável ausente ou qualquer valor diferente da string `1`, o fluxo padrão continua sem ler os arquivos mock ou inserir dados fictícios.
 
 `mock/compose.js` lê os textos separados por vírgulas ou quebras de linha, ignora espaços externos e entradas vazias e sorteia combinações. Os arquivos de nomes dos produtos ficam em `mock/nomenclatura/`. Cada nome segue a ordem **nome do produto + ocasião + estilo**, separados por espaços; nomes repetidos são permitidos. Arquivos vazios e textos ou combinações que ultrapassem os limites das colunas interrompem a carga antes das inserções.
 
-A carga cria um material por descrição, uma ferragem por nome, uma alça por tipo e um zíper por ferragem nova. Cores, metais, banhos, comprimentos e referências são sorteados. Os produtos usam esses novos componentes. Cada bolsa recebe uma alça, uma ferragem e um zíper; cada carteira recebe um zíper; cada mochila recebe uma ferragem e um zíper. O cinto recebe alça e ferragem nas próprias colunas.
+A carga cria um material por descrição, uma ferragem por nome, uma alça por tipo e um zíper por ferragem nova. Cores, metais, banhos, comprimentos e referências são sorteados. Os produtos usam esses novos componentes. Cada bolsa recebe alca_id, ferragem_id e ziper_id; cada carteira recebe ziper_id; cada mochila recebe ferragem_id e ziper_id, sem alca_id. O cinto recebe alça e ferragem nas próprias colunas.
 
-A inserção usa lotes de até 1.000 produtos, mantendo só o lote atual em memória. Cada lote e seus vínculos são confirmados na mesma transação. O terminal informa o avanço a cada milhão e ao terminar cada tabela. A API só começa a atender depois de concluir a carga, que pode consumir bastante tempo e espaço em disco.
+A inserção usa lotes de até 1.000 produtos, mantendo só o lote atual em memória. Cada lote é confirmado em uma transação; as referências aos componentes são colunas do próprio produto. O terminal informa o avanço a cada milhão e ao terminar cada tabela. A API só começa a atender depois de concluir a carga, que pode consumir bastante tempo e espaço em disco.
 
 **Cada inicialização com `MYSQL_MOCK_DATA=1` acrescenta uma nova carga completa.** Não há limpeza nem retomada automática: se houver falha, o lote atual é desfeito, mas os lotes anteriores e os componentes já confirmados permanecem. Depois da carga, volte a opção para `0` para iniciar normalmente.
 
-O nome dos produtos aceita até 200 caracteres nas entidades e nos schemas. Com mock ativo, o setup amplia automaticamente colunas menores que 200 nas tabelas existentes. Sem mock, essa atualização pode ser feita com [ampliar_nome_produtos.sql](../model/migrations/ampliar_nome_produtos.sql). O setup não corrige outras diferenças de schema; se a tabela `ferragem` ainda não possui `nome`, aplique a migração descrita no [guia do banco](banco-de-dados.md).
+O nome dos produtos aceita até 200 caracteres nas entidades e nos schemas. Com mock ativo, o setup amplia automaticamente colunas menores que 200 nas tabelas existentes. Sem mock, essa atualização pode ser feita com [ampliar_nome_produtos.sql](../model/migrations/ampliar_nome_produtos.sql). Com mock ativo, o setup também adiciona `ferragem.nome` quando ausente, mantendo os registros existentes com nome nulo. Outras diferenças de schema não são corrigidas automaticamente.
 
 Para verificar a composição e a carga com conexão simulada, sem inserir milhões de registros:
 
 ```bash
 npm run test:mock
 ```
+
+Para atualizar um banco do modelo antigo, siga a [recriação dos produtos](banco-de-dados.md#trocar-o-modelo-antigo-pelos-ids-explícitos) antes de iniciar a API. Essa etapa apaga os produtos antigos e não é repetida pelo setup.

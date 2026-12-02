@@ -118,6 +118,10 @@ class MySQL {
     );
   }
 
+  lerMaterialPorId(id) {
+    return this.#executarCRUD((conexao) => CRUD.readById(Material, conexao, id));
+  }
+
   atualizarMaterial(id, dados) {
     return this.#executarCRUD((conexao) =>
       CRUD.update(Material, conexao, id, dados),
@@ -140,6 +144,10 @@ class MySQL {
     );
   }
 
+  lerFerragemPorId(id) {
+    return this.#executarCRUD((conexao) => CRUD.readById(Ferragem, conexao, id));
+  }
+
   atualizarFerragem(id, dados) {
     return this.#executarCRUD((conexao) =>
       CRUD.update(Ferragem, conexao, id, dados),
@@ -158,6 +166,10 @@ class MySQL {
     return this.#executarCRUD((conexao) =>
       CRUD.read(Alca, conexao, colunas, limite),
     );
+  }
+
+  lerAlcaPorId(id) {
+    return this.#executarCRUD((conexao) => CRUD.readById(Alca, conexao, id));
   }
 
   atualizarAlca(id, dados) {
@@ -180,6 +192,10 @@ class MySQL {
     );
   }
 
+  lerZiperPorId(id) {
+    return this.#executarCRUD((conexao) => CRUD.readById(Ziper, conexao, id));
+  }
+
   atualizarZiper(id, dados) {
     return this.#executarCRUD((conexao) =>
       CRUD.update(Ziper, conexao, id, dados),
@@ -198,6 +214,10 @@ class MySQL {
     return this.#executarCRUD((conexao) =>
       CRUD.read(Bolsa, conexao, colunas, limite),
     );
+  }
+
+  lerBolsaPorId(id) {
+    return this.#executarCRUD((conexao) => CRUD.readById(Bolsa, conexao, id));
   }
 
   atualizarBolsa(id, dados) {
@@ -222,6 +242,10 @@ class MySQL {
     );
   }
 
+  lerCarteiraPorId(id) {
+    return this.#executarCRUD((conexao) => CRUD.readById(Carteira, conexao, id));
+  }
+
   atualizarCarteira(id, dados) {
     return this.#executarCRUD((conexao) =>
       CRUD.update(Carteira, conexao, id, dados),
@@ -240,6 +264,10 @@ class MySQL {
     return this.#executarCRUD((conexao) =>
       CRUD.read(Cinto, conexao, colunas, limite),
     );
+  }
+
+  lerCintoPorId(id) {
+    return this.#executarCRUD((conexao) => CRUD.readById(Cinto, conexao, id));
   }
 
   atualizarCinto(id, dados) {
@@ -262,6 +290,10 @@ class MySQL {
     return this.#executarCRUD((conexao) =>
       CRUD.read(Mochila, conexao, colunas, limite),
     );
+  }
+
+  lerMochilaPorId(id) {
+    return this.#executarCRUD((conexao) => CRUD.readById(Mochila, conexao, id));
   }
 
   atualizarMochila(id, dados) {

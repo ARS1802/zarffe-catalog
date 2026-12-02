@@ -3,12 +3,13 @@ import CRUD from '../CRUD.js';
 
 export default class Carteira {
     static tabela = 'carteira';
-    static colunas = Object.freeze(['id', 'nome', 'material_id', 'dimensoes', 'genero']);
+    static colunas = Object.freeze(['id', 'nome', 'material_id', 'ziper_id', 'dimensoes', 'genero']);
 
     constructor(registro = {}) {
         this.id = registro.id ?? null;
         this.nome = registro.nome;
         this.material_id = registro.material_id;
+        this.ziper_id = registro.ziper_id ?? null;
         this.dimensoes = registro.dimensoes ?? null;
         this.genero = registro.genero ?? null;
     }
@@ -26,6 +27,7 @@ export default class Carteira {
             id: this.id,
             nome: this.nome,
             material_id: this.material_id,
+            ziper_id: this.ziper_id,
             dimensoes: this.dimensoes,
             genero: this.genero,
         };
@@ -35,6 +37,7 @@ export default class Carteira {
         CRUD.validarInteiro(dados.id, 'id', true);
         CRUD.validarTexto(dados.nome, 'nome', 200, false);
         CRUD.validarInteiro(dados.material_id, 'material_id', false);
+        CRUD.validarInteiro(dados.ziper_id, 'ziper_id', true);
         CRUD.validarTexto(dados.dimensoes, 'dimensoes', 30, true);
         Genero.validar(dados.genero, true);
     }

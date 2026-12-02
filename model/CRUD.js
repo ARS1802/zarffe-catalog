@@ -25,6 +25,9 @@ export default class CRUD {
     static async executar(conexao, sql, valores = []) {
         const db = this.conexaoPromise(conexao);
         try {
+            if (['START TRANSACTION', 'COMMIT', 'ROLLBACK'].includes(sql)) {
+                return await db.query(sql);
+            }
             return await db.execute(sql, valores);
         } catch (erro) {
             console.log(erro);
@@ -45,14 +48,10 @@ export default class CRUD {
         if (['material', 'ferragem', 'alca', 'ziper'].includes(tabela)) {
             return this.deletarComponente(conexao, tabela, id);
         }
-        const vinculos = {
-            bolsa: ['bolsa_alca', 'bolsa_ferragem', 'bolsa_ziper'],
-            mochila: ['mochila_ferragem', 'mochila_ziper'],
-            carteira: ['carteira_ziper'],
-            cinto: [],
-        };
-        if (!Object.hasOwn(vinculos, tabela)) throw new TypeError('Entidade desconhecida.');
-        return this.deletarProduto(conexao, tabela, vinculos[tabela], id);
+        if (!['bolsa', 'mochila', 'carteira', 'cinto'].includes(tabela)) {
+            throw new TypeError('Entidade desconhecida.');
+        }
+        return this.deletarProduto(conexao, tabela, id);
     }
 
     static async verificarReferencia(conexao, tabela, id) {
@@ -101,6 +100,14 @@ export default class CRUD {
         return registros;
     }
 
+    static async readById(Entidade, conexao, id) {
+        Validacao.inteiro(id, 'id');
+        const [registros] = await this.executar(conexao,
+            `SELECT ${Entidade.colunas.join(', ')} FROM ${Entidade.tabela} WHERE id = ?`, [id],
+        );
+        return registros[0] ?? null;
+    }
+
     static async update(Entidade, conexao, id, dados) {
         Validacao.inteiro(id, 'id');
         Validacao.campos(dados, Entidade.colunas.filter(coluna => coluna !== 'id'));
@@ -129,15 +136,12 @@ export default class CRUD {
         }
     }
 
-    static async deletarProduto(conexao, tabela, vinculos, id) {
+    static async deletarProduto(conexao, tabela, id) {
         Validacao.inteiro(id, 'id');
         const db = this.conexaoPromise(conexao);
         await this.executar(db, 'START TRANSACTION');
         try {
             await this.executar(db, `SELECT id FROM ${tabela} WHERE id = ? FOR UPDATE`, [id]);
-            for (const vinculo of vinculos) {
-                await this.executar(db, `DELETE FROM ${vinculo} WHERE ${tabela}_id = ?`, [id]);
-            }
             const [resultado] = await this.executar(db, `DELETE FROM ${tabela} WHERE id = ?`, [id]);
             await this.executar(db, 'COMMIT');
             return resultado;

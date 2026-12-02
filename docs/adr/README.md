@@ -24,6 +24,7 @@ Um ADR é um registro de decisão de arquitetura: explica o problema, a escolha 
 | [ADR 23](0023-centralizar-a-configuracao-do-vite-na-view.md) | Manter uma única configuração do Vite em view/vite.config.js. |
 | [ADR 24](0024-unificar-configuracao-e-preparo-dos-schemas-em-setup.md) | Reunir configuração e preparo dos schemas em controller/setup.js. |
 | [ADR 26](0026-integrar-telas-react-aos-fetchers-do-catalogo.md) | Integrar telas React aos fetchers, com navegação por hash, modal e paginação pelo limite disponível. |
+| [ADR 28](0028-referenciar-componentes-diretamente-nos-produtos.md) | Usar IDs explícitos nos produtos, sem tabelas intermediárias. |
 
 ## Histórico substituído
 

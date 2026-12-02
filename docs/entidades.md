@@ -47,6 +47,7 @@ await CRUD.delete(Bolsa, conexao, bolsa.id);
 | `CRUD.create(Entidade, conexao, dados)` | Uma instância da classe com o ID gerado. O ID não deve ser enviado no cadastro. |
 | `CRUD.read(Entidade, conexao, colunas)` | Array de registros JavaScript, com todas as colunas por padrão, ordenados por ID. |
 | `CRUD.readLimit(Entidade, conexao, limite, colunas)` | Array com até esse número de registros; zero retorna uma lista vazia. |
+| `CRUD.readById(Entidade, conexao, id)` | Registro do ID solicitado ou `null`, consultado com `WHERE id = ?`. |
 | `CRUD.update(Entidade, conexao, id, dados)` | Resultado do MySQL (`affectedRows`, etc.); `null` se o ID não existe; objeto `{ erro, codigo }` em conflito. |
 | `CRUD.delete(Entidade, conexao, id)` | Resultado da exclusão do registro solicitado; `affectedRows` não soma todos os registros da cascata. |
 | `fromRegistro(registro)` | Instância construída a partir de um registro do MySQL ou objeto JavaScript. |
@@ -64,20 +65,20 @@ As validações básicas ficam na classe Validacao, uma subclasse interna de CRU
 
 Tamanho centraliza `PP`, `P`, `M`, `G`, `GG`. Genero centraliza `feminino`, `masculino`, `unissex`. São classes pequenas, sem CRUD. Mochila converte `notebookSleeve` de `0`/`1` para booleano na instância e de volta para `0`/`1` no registro; no cadastro aceita booleano ou os números `0` e `1`.
 
-Conflitos de update, como referências inexistentes ou restrições do banco, são impressos com `console.log` e retornados com `erro` e `codigo`. Todos os erros devolvidos pelo execute() do MySQL, incluindo consultas de referências e comandos de transação, são impressos com console.log() em CRUD.executar(). Depois são relançados para preservar o tratamento de conflitos e o rollback. Erros de tipo continuam sendo lançados pelo validador.
+Conflitos de update, como referências inexistentes ou restrições do banco, são impressos com `console.log` e retornados com `erro` e `codigo`. Todos os erros devolvidos pelo MySQL, incluindo consultas de referências e comandos de transação, são impressos com console.log() em CRUD.executar(). Depois são relançados para preservar o tratamento de conflitos e o rollback. Erros de tipo continuam sendo lançados pelo validador.
 
-Os valores usam parâmetros `?`, e os nomes de colunas são conferidos contra as colunas da classe antes de compor o SQL. Todas as operações usam `execute()`, enviando um comando por chamada. A adaptação da conexão segue o [wrapper de promises do mysql2](https://sidorares.github.io/node-mysql2/docs/documentation/promise-wrapper), e os parâmetros seguem sua [documentação de prepared statements](https://sidorares.github.io/node-mysql2/docs/documentation/prepared-statements).
+Os valores usam parâmetros `?`, e os nomes de colunas são conferidos contra as colunas da classe antes de compor o SQL. As consultas de dados usam `execute()`, enviando um comando por chamada. `START TRANSACTION`, `COMMIT` e `ROLLBACK` usam `query()`, pois não são enviados como prepared statements. A adaptação da conexão segue o [wrapper de promises do mysql2](https://sidorares.github.io/node-mysql2/docs/documentation/promise-wrapper), e os parâmetros seguem sua [documentação de prepared statements](https://sidorares.github.io/node-mysql2/docs/documentation/prepared-statements).
 
 ## Exclusões e limites
 
 Ao excluir Material, Ferragem, Alca ou Ziper, CRUD reutiliza os scripts de cascata em `model/queries`, incluindo referências indiretas. A implementação remove os comentários desses scripts locais e envia seus comandos separadamente; esses arquivos devem continuar sem procedimentos, delimitadores especiais ou literais que contenham ponto e vírgula.
 
-Excluir Bolsa, Carteira ou Mochila remove primeiro suas linhas nas tabelas intermediárias e depois o produto. Excluir Cinto remove apenas o cinto. Isso preserva os modelos de componentes usados por outros produtos.
+Excluir Bolsa, Carteira, Mochila ou Cinto remove somente o produto. Isso preserva os modelos de componentes usados por outros produtos.
 
-CRUD.delete gerencia sua própria transação e faz rollback se uma etapa falhar antes do commit. Execute as operações em sequência na conexão, sem outra transação aberta. MySQL coordena esse uso com uma fila por instância: cada operação inteira termina antes de começar a próxima. Exclusões de componentes precisam da permissão para criar tabelas temporárias; após uma falha, tabelas temporárias podem permanecer na sessão e são recriadas na próxima tentativa.
+CRUD.delete gerencia sua própria transação e faz rollback se uma etapa falhar antes do commit. Execute as operações em sequência na conexão, sem outra transação aberta. MySQL coordena esse uso com uma fila por instância: cada operação inteira termina antes de começar a próxima.
 
-Este CRUD cobre as tabelas principais. A associação de componentes nas tabelas intermediárias fica fora desta etapa. Em particular, criar uma mochila ainda precisa ser seguido pelo cadastro de seus zíperes para cumprir a regra de pelo menos um zíper por mochila.
+Os componentes fazem parte do registro do produto: Bolsa possui alca_id, ferragem_id e ziper_id opcionais; Carteira possui ziper_id opcional; Mochila possui ferragem_id opcional e ziper_id obrigatório, sem alca_id. Cinto mantém alca_id e ferragem_id obrigatórios. Create e update verificam os IDs preenchidos; read e toJSON devolvem esses campos. Não há tabelas intermediárias.
 
 ## Verificação
 
-Execute `node --test model/entity/tests/entities.test.js` na raiz do projeto. Os testes usam conexões simuladas e conferem contratos, parâmetros, validação, conversão, conflitos e rollback. Não substituem um teste de integração com um servidor MySQL.
+Execute `npm run test:model` para os contratos e `npm run test:integration` para verificar também as operações no MySQL, em um banco de teste separado.
