@@ -57,27 +57,8 @@ export async function inserirDadosMock(quantidadePorTabela = 10_000_000) {
     throw new Error('A quantidade de produtos por tabela deve ser um inteiro positivo.');
   }
   const { carregarFontes, comporComponentes, comporLoteProdutos, tabelasProdutos } = await import('../mock/compose.js');
-  // Valida todos os textos antes de alterar tabelas ou inserir dados.
+  // Valida todos os textos antes de inserir dados.
   const fontes = await carregarFontes();
-  const [nomeFerragem] = await banco.query(
-    `SELECT COLUMN_NAME AS nome FROM information_schema.COLUMNS
-     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ferragem' AND COLUMN_NAME = 'nome'`,
-  );
-  if (nomeFerragem.length === 0) {
-    await banco.query('ALTER TABLE ferragem ADD COLUMN nome VARCHAR(255) NULL AFTER id');
-  }
-  const [colunas] = await banco.query(
-    `SELECT TABLE_NAME AS tabela, CHARACTER_MAXIMUM_LENGTH AS limite
-     FROM information_schema.COLUMNS
-     WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'nome' AND TABLE_NAME IN (?)`,
-    [tabelasProdutos],
-  );
-  for (const coluna of colunas) {
-    if (coluna.limite < 200) {
-      await banco.query('ALTER TABLE ?? MODIFY COLUMN nome VARCHAR(200) NOT NULL', [coluna.tabela]);
-    }
-  }
-
   const [[{ incremento }]] = await banco.query('SELECT @@SESSION.auto_increment_increment AS incremento');
   const ids = {};
   const tamanhoLote = 1_000;

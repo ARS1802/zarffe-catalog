@@ -25,6 +25,7 @@ Um ADR é um registro de decisão de arquitetura: explica o problema, a escolha 
 | [ADR 24](0024-unificar-configuracao-e-preparo-dos-schemas-em-setup.md) | Reunir configuração e preparo dos schemas em controller/setup.js. |
 | [ADR 26](0026-integrar-telas-react-aos-fetchers-do-catalogo.md) | Integrar telas React aos fetchers, com navegação por hash, modal e paginação pelo limite disponível. |
 | [ADR 28](0028-referenciar-componentes-diretamente-nos-produtos.md) | Usar IDs explícitos nos produtos, sem tabelas intermediárias. |
+| [ADR 29](0029-criar-o-banco-diretamente-pelos-schemas-completos.md) | Criar a estrutura completa pelos schemas, sem migrations nem limpeza ao iniciar. |
 
 ## Histórico substituído
 

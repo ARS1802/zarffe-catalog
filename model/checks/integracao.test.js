@@ -29,8 +29,7 @@ const produtos = [Bolsa, Carteira, Cinto, Mochila];
 async function executarArquivo(caminho) {
     const texto = await readFile(new URL(caminho, import.meta.url), 'utf8');
     for (const sql of texto.replace(/--[^\n]*/g, '').split(';').map(s => s.trim()).filter(Boolean)) {
-        if (sql.startsWith('USE ')) continue;
-        await db.query(sql);
+        await db.query(sql.replaceAll('zarffe_catalog', nomeBanco));
     }
 }
 
@@ -38,7 +37,9 @@ before(async () => {
     dotenv.config({ path: new URL('../../.env', import.meta.url), quiet: true });
     db = await mysql.createConnection({ host: '127.0.0.1', user: 'root', password: process.env.MYSQL_ROOT_PASSWORD, port: Number(process.env.MYSQL_PORT) });
     // O teste só cria e apaga seu próprio banco; nunca seleciona zarffe_catalog.
-    await db.query('CREATE DATABASE ?? CHARACTER SET utf8mb4', [nomeBanco]);
+    const [existentes] = await db.query('SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [nomeBanco]);
+    assert.equal(existentes.length, 0, 'O banco de teste não pode existir antes desta execução.');
+    await executarArquivo('../schemes/banco.sql');
     criado = true;
     await db.query('USE ??', [nomeBanco]);
     for (const Entidade of entidades) await executarArquivo(`../schemes/${Entidade.tabela}.sql`);
@@ -187,19 +188,24 @@ test('lotes mock são aceitos pelas chaves estrangeiras reais', async () => {
     }
 });
 
-test('migração remove produtos e tabelas intermediárias e preserva componentes', async () => {
-    const [[antes]] = await db.query('SELECT COUNT(*) AS total FROM material');
-    for (const [produto, componente] of [['bolsa','alca'], ['bolsa','ferragem'], ['bolsa','ziper'], ['carteira','ziper'], ['mochila','ferragem'], ['mochila','ziper']]) {
-        await db.query(`CREATE TABLE ${produto}_${componente} (${produto}_id INT, ${componente}_id INT, FOREIGN KEY (${produto}_id) REFERENCES ${produto}(id), FOREIGN KEY (${componente}_id) REFERENCES ${componente}(id))`);
-    }
-    await db.query('INSERT INTO bolsa_alca SELECT id, alca_id FROM bolsa WHERE alca_id IS NOT NULL LIMIT 1');
-    await executarArquivo('../migrations/recriar_produtos_com_ids.sql');
-    for (const Entidade of produtos) await executarArquivo(`../schemes/${Entidade.tabela}.sql`);
+test('schemas completos podem ser reexecutados sem apagar ou alterar os registros', async () => {
+    const antes = {};
+    for (const Entidade of entidades) antes[Entidade.tabela] = await CRUD.read(Entidade, db);
+
+    await executarArquivo('../schemes/banco.sql');
+    for (const Entidade of entidades) await executarArquivo(`../schemes/${Entidade.tabela}.sql`);
+
     const [tabelas] = await db.query('SHOW TABLES');
     assert.equal(tabelas.length, 8);
-    const [[depois]] = await db.query('SELECT COUNT(*) AS total FROM material');
-    assert.equal(depois.total, antes.total);
-    for (const Entidade of produtos) assert.deepEqual(await CRUD.read(Entidade, db), []);
-    const ids = await componentes();
-    for (const Entidade of produtos) await CRUD.create(Entidade, db, dadosProduto(Entidade, ids));
+    for (const Entidade of entidades) {
+        assert.deepEqual(await CRUD.read(Entidade, db), antes[Entidade.tabela]);
+    }
+    const [colunas] = await db.query(
+        `SELECT TABLE_NAME AS tabela, CHARACTER_MAXIMUM_LENGTH AS limite
+         FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = ? AND COLUMN_NAME = 'nome'`, [nomeBanco],
+    );
+    assert.deepEqual(Object.fromEntries(colunas.map(c => [c.tabela, c.limite])), {
+        bolsa: 200, carteira: 200, cinto: 200, mochila: 200, ferragem: 255,
+    });
 });

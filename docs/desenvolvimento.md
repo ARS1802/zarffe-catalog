@@ -61,7 +61,7 @@ A versão necessária do MySQL, a ordem dos arquivos SQL e os limites da criaç�
 
 ## Usar a classe MySQL
 
-A API importa `controller/setup.js`, que aguarda a conexão do singleton MySQL e executa `setupDatabaseSchema()`. Depois dos schemas, executa a carga fictícia somente com `MYSQL_MOCK_DATA=1`. Basta preparar o servidor e o `.env`; a conta precisa ter permissão para criar o banco e as tabelas e, com mock ativo, ampliar as colunas de nome. Fora dessa ampliação, o setup não migra tabelas existentes. Uma falha durante o preparo interrompe a inicialização e fecha a conexão.
+A API importa `controller/setup.js`, que aguarda a conexão do singleton MySQL e executa `setupDatabaseSchema()`. Depois dos schemas, executa a carga fictícia somente com `MYSQL_MOCK_DATA=1`. Basta preparar o servidor e o `.env`; a conta precisa ter permissão para criar o banco e as tabelas. Os schemas completos criam a estrutura inicial, e `IF NOT EXISTS` preserva os dados nas inicializações seguintes. Uma falha durante o preparo interrompe a inicialização e fecha a conexão.
 
 Exemplo de um arquivo JavaScript na raiz do projeto. O encerramento no `finally` é adequado para este script isolado; na API, a conexão compartilhada deve ser encerrada ao desligar a aplicação, não ao terminar cada requisição:
 
@@ -101,7 +101,7 @@ Criar recebe `(dados)`, ler recebe `(colunas, limite)`, atualizar recebe `(id, d
 
 O módulo exporta um único objeto compartilhado pelas importações no mesmo processo. Seu construtor chama `criarConexao()`, e a importação aguarda a promessa `pronta`, que inclui a abertura da conexão, antes de entregar o objeto. O preparo dos schemas e a carga opcional ficam no setup importado pela API. Se a conexão inicial falhar, a importação falha com o erro original; corrija a configuração e reinicie o processo. A classe não é exportada. O objeto mantém uma conexão e executa suas operações em sequência, inclusive quando recebe chamadas simultâneas. Assim, uma consulta não entra no meio da transação de uma exclusão. Uma falha é repassada ao chamador e não bloqueia a fila. Se a conexão cair, abra outra com `criarConexao()`; não há repetição automática de operações. Não mantenha transações abertas entre chamadas de `query()` enquanto outras operações usam a mesma instância.
 
-Use `npm run test:model`, `npm run test:mock` e `npm run test:integration` para verificar os contratos, a carga e as operações reais em um banco de teste separado.
+Use `npm run test:model` e `npm run test:integration` para verificar os contratos, a carga e as operações reais em um banco de teste separado.
 
 ## Dados fictícios para o experimento
 
@@ -115,12 +115,13 @@ A inserção usa lotes de até 1.000 produtos, mantendo só o lote atual em mem�
 
 **Cada inicialização com `MYSQL_MOCK_DATA=1` acrescenta uma nova carga completa.** Não há limpeza nem retomada automática: se houver falha, o lote atual é desfeito, mas os lotes anteriores e os componentes já confirmados permanecem. Depois da carga, volte a opção para `0` para iniciar normalmente.
 
-O nome dos produtos aceita até 200 caracteres nas entidades e nos schemas. Com mock ativo, o setup amplia automaticamente colunas menores que 200 nas tabelas existentes. Sem mock, essa atualização pode ser feita com [ampliar_nome_produtos.sql](../model/migrations/ampliar_nome_produtos.sql). Com mock ativo, o setup também adiciona `ferragem.nome` quando ausente, mantendo os registros existentes com nome nulo. Outras diferenças de schema não são corrigidas automaticamente.
+O nome dos produtos aceita até 200 caracteres, e `ferragem.nome` aceita até 255. Essas colunas já são criadas corretamente por `model/schemes`. A carga mock somente insere dados: não modifica tabelas e não depende de migrations.
 
-Para verificar a composição e a carga com conexão simulada, sem inserir milhões de registros:
+Para verificar os schemas, a API e uma carga pequena em um banco de teste separado:
 
 ```bash
-npm run test:mock
+npm run test:model
+npm run test:integration
 ```
 
-Para atualizar um banco do modelo antigo, siga a [recriação dos produtos](banco-de-dados.md#trocar-o-modelo-antigo-pelos-ids-explícitos) antes de iniciar a API. Essa etapa apaga os produtos antigos e não é repetida pelo setup.
+O banco é criado no primeiro início da API. Os inícios seguintes preservam sua estrutura e seus registros, sem limpeza automática.

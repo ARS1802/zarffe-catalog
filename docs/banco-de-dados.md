@@ -47,7 +47,7 @@ Um ID opcional pode ser `NULL`. Cada coluna aponta para no máximo um modelo de 
 
 - **Toda mochila tem um zíper.** A entidade exige `ziper_id`, e o banco exige `NOT NULL` e uma chave estrangeira válida.
 - **Exclusões não se propagam automaticamente pelo banco.** Os scripts do CRUD removem primeiro os produtos dependentes e depois os componentes.
-- **Reexecutar os schemas não atualiza tabelas existentes.** A troca do modelo antigo requer a recriação descrita abaixo.
+- **A estrutura é criada uma vez.** `CREATE DATABASE IF NOT EXISTS` e `CREATE TABLE IF NOT EXISTS` permitem reiniciar a API sem apagar ou recriar os registros.
 
 ## Ordem de criação
 
@@ -95,22 +95,18 @@ Execute cada arquivo inteiro na mesma conexão e sem outra transação já abert
 
 O setup não apaga tabelas automaticamente. Comandos DDL já concluídos podem permanecer após uma falha; não existe rollback global da criação.
 
-## Trocar o modelo antigo pelos IDs explícitos
+## Estrutura inicial completa
 
-A migração deste experimento descarta os produtos antigos e suas associações, preservando material, ferragem, alça e zíper. Pare a API e execute [recriar_produtos_com_ids.sql](../model/migrations/recriar_produtos_com_ids.sql) uma única vez. Exemplo no Bash, ajustando a porta ao seu `.env`:
+Os nove arquivos de `model/schemes` são a única definição da estrutura inicial. Eles já incluem `ferragem.nome`, nomes de produtos com até 200 caracteres e todas as referências explícitas aos componentes. O projeto de teste parte de um banco novo e não mantém scripts de migração nem ajustes de estrutura dentro da carga mock.
 
-```bash
-mysql --host=127.0.0.1 --port=3306 --user=root --password < model/migrations/recriar_produtos_com_ids.sql
-```
-
-Depois inicie a API para criar as quatro tabelas de produtos no formato novo. Com `MYSQL_MOCK_DATA=1`, serão gerados novamente 10 milhões de produtos por tabela; com `0`, ficam vazias. O arquivo de migração não faz parte da inicialização normal.
+No primeiro `npm start`, o setup cria o banco e as oito tabelas. Nos próximos, os comandos `IF NOT EXISTS` preservam a estrutura e os dados. Nenhum schema contém `DROP`, `TRUNCATE` ou `ALTER TABLE`. A opção `MYSQL_MOCK_DATA=1` continua acrescentando registros; use `0` depois da carga para iniciar a API sem novas inserções.
 
 ## Verificar a integração
 
-`npm run test:model` verifica as entidades e o contrato de IDs; `npm run test:mock` verifica composição e lotes sem acessar o banco. `npm run test:integration` usa as credenciais locais do `.env` para criar um banco separado chamado `zarffe_catalog_test_<PID>`, testa schemas, API, exclusões, rollback, carga pequena e migração, e remove esse banco ao terminar. Não executa os testes no catálogo real.
+`npm run test:model` verifica as entidades e o contrato de IDs. `npm run test:integration` usa as credenciais locais do `.env` para criar um banco separado chamado `zarffe_catalog_test_<PID>`, testa criação dos schemas, API, exclusões, rollback, carga pequena e reexecução dos schemas sem perda de registros, e remove esse banco ao terminar. Não executa os testes no catálogo real.
 
 ## Nome da ferragem
 
 Ferragem possui `nome VARCHAR(255) NULL`, sem unicidade. A entidade e a API aceitam o nome como texto de até 255 caracteres; quando omitido ou enviado como null, fica null.
 
-Para bancos novos, o campo já está em `model/schemes/ferragem.sql`. Para uma tabela existente que ainda não tenha essa coluna, execute uma única vez [adicionar_nome_ferragem.sql](../model/migrations/adicionar_nome_ferragem.sql). O script preserva os registros e deixa o nome deles inicialmente null. Ele não deve ser executado se a coluna já existir. Com mock ativo, o setup também adiciona essa coluna quando ausente.
+O campo faz parte da criação de `ferragem` em `model/schemes/ferragem.sql`, sem depender de qualquer alteração posterior.
